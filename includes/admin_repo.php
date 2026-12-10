@@ -41,3 +41,22 @@ function admin_taux_remplissage_categories(): array
             ORDER BY taux DESC, c.nom";
     return admin_pdo()->query($sql)->fetchAll(PDO::FETCH_ASSOC);
 }
+// ======================= CONTRÔLE =======================
+
+// Inscriptions non annulées de mineurs (à la date de l'événement)
+// à des événements réservés aux majeurs.
+function admin_controle_mineurs(): array
+{
+    $sql = "SELECT u.id_utilisateur, u.nom, u.prenom, u.date_naissance,
+                   e.id_evenement, e.titre, e.date_debut,
+                   i.statut,
+                   TIMESTAMPDIFF(YEAR, u.date_naissance, DATE(e.date_debut)) AS age_evenement
+            FROM inscription i
+            JOIN utilisateur u ON u.id_utilisateur = i.id_utilisateur
+            JOIN evenement e   ON e.id_evenement   = i.id_evenement
+            WHERE e.reserve_majeurs = 1
+              AND i.statut <> 'annulee'
+              AND TIMESTAMPDIFF(YEAR, u.date_naissance, DATE(e.date_debut)) < 18
+            ORDER BY e.date_debut, u.nom, u.prenom";
+    return admin_pdo()->query($sql)->fetchAll(PDO::FETCH_ASSOC);
+}
