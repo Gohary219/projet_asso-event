@@ -8,10 +8,7 @@
 </head>
 <body>
     <?php 
-    require_once __DIR__ . "/includes/bdd.php";
-    $requete = $pdo -> prepare('SELECT * FROM evenement ORDER BY date_debut ASC');
-    $requete->execute();
-    $evenements = $requete->fetchAll(); ?>
+    require_once __DIR__ . "/includes/bdd.php";?>
 
     <header class="page-header">
         <nav class="nav" aria-label="Navigation principale">
@@ -56,6 +53,16 @@
             <?php foreach ($noms_categorie as $nom_categorie): ?> 
                 <li><a href=""> <?= $nom_categorie ?></a></li>
             <?php endforeach; ?>
+        </ul>
+
+        <ul class="event">
+            <?php $requete = $pdo -> prepare('SELECT * FROM evenement ORDER BY date_debut ASC');
+            $requete->execute();
+            $evenements = $requete->fetchAll(); ?>
+            <?php foreach ($evenements as $evenement): ?>
+                
+            <?php endforeach; ?>
+        </ul>
         
     </main>
 
