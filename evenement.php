@@ -24,11 +24,69 @@
         $requete->execute([$id]);
         $evenement = $requete->fetch();
 
-
         if (!$evenement) {
             http_response_code(404);
             die('Événement introuvable.');
         };
+
+        /* Variables pour séparer le jour, le mois, l'année et l'heure de la date */
+        $mois = ['', 'Janvier', 'Février', 'Mars', 'Avril', 'Mai', 'Juin',
+         'Juillet', 'Août', 'Septembre', 'Octobre', 'Novembre', 'Décembre'];
+ 
+        $debut = new DateTime($evenement['date_debut']);
+        $dateTexte = $debut->format('j') . ' ' . $mois[(int) $debut->format('n')] . ' ' . $debut->format('Y');
+        $heureDebut = $debut->format('H\hi');
+        $fin = new DateTime($evenement['date_fin']);
+        $heureFin = $fin->format('H\hi');
+
+        $requete = $pdo->prepare('SELECT COUNT(*) FROM s_inscrire WHERE id_evenement = ?');
+        $requete->execute([$id]);
+        $nbInscrits = $requete->fetchColumn();
+        $placesRestantes = $evenement['nb_places'] - $nbInscrits;
+
+        $titrePage = $evenement['titre'] . ' – Asso’Event';
+        require __DIR__ . '/includes/entet.php';
 ?>
+    <a class="retour" href="agenda.php">Retour à l'agenda</a>
+ 
+    <article class="evenement">
+        <header class="evenement-head">
+            <div class="tags">
+                <span class="category"><?= htmlspecialchars($evenement['nom_categorie']) ?></span>
+                <?php if ($evenement['reserve_majeurs'] == 1): ?>
+                    <span class="badge-age">Réservé aux majeurs</span>
+                <?php endif; ?>
+            </div>
+            <h1><?= htmlspecialchars($evenement['titre']) ?></h1>
+        </header>
+
+    <div class="evenement-corps">
+        <section class="evenement-description">
+            <h2>Description</h2>
+            <p><?= htmlspecialchars($evenement['description']) ?></p>
+        </section>
+        <aside class="infos-evenement">
+            <dl>
+                <dt>Date</dt>
+                <dd><?= $dateTexte ?></dd>
+ 
+                <dt>Horaire</dt>
+                <dd><?= $heureDebut ?><?= $heureFin ? ' – ' . $heureFin : '' ?></dd>
+ 
+                <dt>Lieu</dt>
+                <dd><?= htmlspecialchars($evenement['nom_lieu']) ?></dd>
+ 
+                <dt>Tarif</dt>
+                <dd><?= htmlspecialchars($evenement['prix']) ?></dd>
+ 
+                <dt>Places</dt>
+                <dd><?= $placesRestantes ?> restantes</dd>
+            </dl>
+ 
+            <a class="boutonn" href="inscription.php?id=<?= (int) $evenement['id_evenement'] ?>">S'inscrire</a>
+        </aside>
+    </div>
+    </article>
+<?php require __DIR__ . '/includes/pied.php'; ?>
 </body>
 </html>
