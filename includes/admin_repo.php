@@ -198,3 +198,32 @@ function admin_categorie_supprimer(int $id): void
     $st = admin_pdo()->prepare('DELETE FROM categorie WHERE id_categorie = :id');
     $st->execute([':id' => $id]);
 }
+// ======================= UTILISATEURS =======================
+
+function admin_utilisateurs_liste(): array
+{
+    $sql = "SELECT u.id_utilisateur, u.nom, u.prenom, u.email, u.date_naissance, u.role,
+                   (SELECT COUNT(*) FROM evenement e WHERE e.id_organisateur = u.id_utilisateur) AS nb_evenements
+            FROM utilisateur u ORDER BY u.nom, u.prenom";
+    return admin_pdo()->query($sql)->fetchAll(PDO::FETCH_ASSOC);
+}
+
+function admin_utilisateur_trouver(int $id): ?array
+{
+    $st = admin_pdo()->prepare('SELECT id_utilisateur, nom, prenom, role FROM utilisateur WHERE id_utilisateur = :id');
+    $st->execute([':id' => $id]);
+    return $st->fetch(PDO::FETCH_ASSOC) ?: null;
+}
+
+function admin_utilisateur_nb_evenements(int $id): int
+{
+    $st = admin_pdo()->prepare('SELECT COUNT(*) FROM evenement WHERE id_organisateur = :id');
+    $st->execute([':id' => $id]);
+    return (int) $st->fetchColumn();
+}
+
+function admin_utilisateur_changer_role(int $id, string $role): void
+{
+    $st = admin_pdo()->prepare('UPDATE utilisateur SET role = :role WHERE id_utilisateur = :id');
+    $st->execute([':role' => $role, ':id' => $id]);
+}
