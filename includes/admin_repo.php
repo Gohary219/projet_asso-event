@@ -227,3 +227,32 @@ function admin_utilisateur_changer_role(int $id, string $role): void
     $st = admin_pdo()->prepare('UPDATE utilisateur SET role = :role WHERE id_utilisateur = :id');
     $st->execute([':role' => $role, ':id' => $id]);
 }
+// ======================= INSCRITS (tout événement) =======================
+
+function admin_evenement_pour_inscrits(int $id): ?array
+{
+    $sql = "SELECT e.id_evenement, e.titre, e.date_debut, e.statut, e.nb_places,
+                   l.nom AS lieu, c.nom AS categorie,
+                   CONCAT(o.prenom, ' ', o.nom) AS organisateur
+            FROM evenement e
+            JOIN lieu l ON l.id_lieu = e.id_lieu
+            JOIN categorie c ON c.id_categorie = e.id_categorie
+            JOIN utilisateur o ON o.id_utilisateur = e.id_organisateur
+            WHERE e.id_evenement = :id";
+    $st = admin_pdo()->prepare($sql);
+    $st->execute([':id' => $id]);
+    return $st->fetch(PDO::FETCH_ASSOC) ?: null;
+}
+
+// Confirmés, puis liste d'attente, puis annulés ; chaque groupe dans l'ordre d'inscription.
+function admin_inscrits_evenement(int $id): array
+{
+    $sql = "SELECT u.id_utilisateur, u.nom, u.prenom, u.email, i.date_inscription, i.statut
+            FROM inscription i
+            JOIN utilisateur u ON u.id_utilisateur = i.id_utilisateur
+            WHERE i.id_evenement = :id
+            ORDER BY FIELD(i.statut, 'confirmee', 'attente', 'annulee'), i.date_inscription, u.nom";
+    $st = admin_pdo()->prepare($sql);
+    $st->execute([':id' => $id]);
+    return $st->fetchAll(PDO::FETCH_ASSOC);
+}
