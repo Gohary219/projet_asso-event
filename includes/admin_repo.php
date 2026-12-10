@@ -60,3 +60,84 @@ function admin_controle_mineurs(): array
             ORDER BY e.date_debut, u.nom, u.prenom";
     return admin_pdo()->query($sql)->fetchAll(PDO::FETCH_ASSOC);
 }
+// ======================= LIEUX =======================
+
+function admin_lieux_liste(): array
+{
+    $sql = "SELECT l.id_lieu, l.nom, l.adresse, l.ville, l.capacite,
+                   (SELECT COUNT(*) FROM evenement e WHERE e.id_lieu = l.id_lieu) AS nb_evenements
+            FROM lieu l ORDER BY l.nom";
+    return admin_pdo()->query($sql)->fetchAll(PDO::FETCH_ASSOC);
+}
+
+function admin_lieu_trouver(int $id): ?array
+{
+    $st = admin_pdo()->prepare('SELECT * FROM lieu WHERE id_lieu = :id');
+    $st->execute([':id' => $id]);
+    return $st->fetch(PDO::FETCH_ASSOC) ?: null;
+}
+
+function admin_lieu_nb_evenements(int $id): int
+{
+    $st = admin_pdo()->prepare('SELECT COUNT(*) FROM evenement WHERE id_lieu = :id');
+    $st->execute([':id' => $id]);
+    return (int) $st->fetchColumn();
+}
+
+// L'événement du lieu qui a le plus de places (pour la règle sur la capacité).
+function admin_lieu_evenement_plus_grand(int $id): ?array
+{
+    $st = admin_pdo()->prepare(
+        'SELECT titre, nb_places FROM evenement WHERE id_lieu = :id ORDER BY nb_places DESC LIMIT 1'
+    );
+    $st->execute([':id' => $id]);
+    return $st->fetch(PDO::FETCH_ASSOC) ?: null;
+}
+
+function admin_valider_lieu(array $d, ?int $idLieu): array
+{
+    $erreurs = [];
+    if ($d['nom'] === '' || mb_strlen($d['nom']) > 100) {
+        $erreurs['nom'] = 'Le nom est obligatoire (100 caractères maximum).';
+    }
+    if ($d['adresse'] === '' || mb_strlen($d['adresse']) > 255) {
+        $erreurs['adresse'] = 'L\'adresse est obligatoire (255 caractères maximum).';
+    }
+    if ($d['ville'] === '' || mb_strlen($d['ville']) > 50) {
+        $erreurs['ville'] = 'La ville est obligatoire (50 caractères maximum).';
+    }
+    $cap = filter_var($d['capacite'], FILTER_VALIDATE_INT, ['options' => ['min_range' => 1, 'max_range' => 65535]]);
+    if ($cap === false) {
+        $erreurs['capacite'] = 'La capacité doit être un entier entre 1 et 65535.';
+    } elseif ($idLieu !== null) {
+        $max = admin_lieu_evenement_plus_grand($idLieu);
+        if ($max !== null && $cap < (int) $max['nb_places']) {
+            $erreurs['capacite'] = 'La capacité ne peut pas être inférieure à ' . (int) $max['nb_places']
+                . ' places (événement « ' . $max['titre'] . ' » prévu dans ce lieu).';
+        }
+    }
+    return $erreurs;
+}
+
+function admin_lieu_creer(array $d): void
+{
+    $st = admin_pdo()->prepare(
+        'INSERT INTO lieu (nom, adresse, ville, capacite) VALUES (:nom, :adresse, :ville, :capacite)'
+    );
+    $st->execute([':nom' => $d['nom'], ':adresse' => $d['adresse'], ':ville' => $d['ville'], ':capacite' => (int) $d['capacite']]);
+}
+
+function admin_lieu_modifier(int $id, array $d): void
+{
+    $st = admin_pdo()->prepare(
+        'UPDATE lieu SET nom = :nom, adresse = :adresse, ville = :ville, capacite = :capacite WHERE id_lieu = :id'
+    );
+    $st->execute([':nom' => $d['nom'], ':adresse' => $d['adresse'], ':ville' => $d['ville'],
+                  ':capacite' => (int) $d['capacite'], ':id' => $id]);
+}
+
+function admin_lieu_supprimer(int $id): void
+{
+    $st = admin_pdo()->prepare('DELETE FROM lieu WHERE id_lieu = :id');
+    $st->execute([':id' => $id]);
+}
