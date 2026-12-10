@@ -141,3 +141,60 @@ function admin_lieu_supprimer(int $id): void
     $st = admin_pdo()->prepare('DELETE FROM lieu WHERE id_lieu = :id');
     $st->execute([':id' => $id]);
 }
+// ======================= CATÉGORIES =======================
+
+function admin_categories_liste(): array
+{
+    $sql = "SELECT c.id_categorie, c.nom,
+                   (SELECT COUNT(*) FROM evenement e WHERE e.id_categorie = c.id_categorie) AS nb_evenements
+            FROM categorie c ORDER BY c.nom";
+    return admin_pdo()->query($sql)->fetchAll(PDO::FETCH_ASSOC);
+}
+
+function admin_categorie_trouver(int $id): ?array
+{
+    $st = admin_pdo()->prepare('SELECT * FROM categorie WHERE id_categorie = :id');
+    $st->execute([':id' => $id]);
+    return $st->fetch(PDO::FETCH_ASSOC) ?: null;
+}
+
+function admin_categorie_nb_evenements(int $id): int
+{
+    $st = admin_pdo()->prepare('SELECT COUNT(*) FROM evenement WHERE id_categorie = :id');
+    $st->execute([':id' => $id]);
+    return (int) $st->fetchColumn();
+}
+
+// Nom unique (la collation de la base ignore la casse et les accents).
+function admin_valider_categorie(string $nom, ?int $idCategorie): array
+{
+    if ($nom === '' || mb_strlen($nom) > 50) {
+        return ['nom' => 'Le nom est obligatoire (50 caractères maximum).'];
+    }
+    $st = admin_pdo()->prepare(
+        'SELECT COUNT(*) FROM categorie WHERE nom = :nom AND id_categorie <> :id'
+    );
+    $st->execute([':nom' => $nom, ':id' => $idCategorie ?? 0]);
+    if ((int) $st->fetchColumn() > 0) {
+        return ['nom' => 'Une catégorie porte déjà ce nom.'];
+    }
+    return [];
+}
+
+function admin_categorie_creer(string $nom): void
+{
+    $st = admin_pdo()->prepare('INSERT INTO categorie (nom) VALUES (:nom)');
+    $st->execute([':nom' => $nom]);
+}
+
+function admin_categorie_renommer(int $id, string $nom): void
+{
+    $st = admin_pdo()->prepare('UPDATE categorie SET nom = :nom WHERE id_categorie = :id');
+    $st->execute([':nom' => $nom, ':id' => $id]);
+}
+
+function admin_categorie_supprimer(int $id): void
+{
+    $st = admin_pdo()->prepare('DELETE FROM categorie WHERE id_categorie = :id');
+    $st->execute([':id' => $id]);
+}
