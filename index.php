@@ -51,20 +51,59 @@
             $requete->execute();
             $noms_categorie = $requete->fetchAll(); ?>
             <?php foreach ($noms_categorie as $nom_categorie): ?> 
-                <li><a href=""> <?= $nom_categorie ?></a></li>
+                <li><a href=""> <?= htmlspecialchars($nom_categorie['nom_categorie']) ?></a></li>
             <?php endforeach; ?>
         </ul>
 
-        <ul class="event">
+        <ul class="events">
             <?php $requete = $pdo -> prepare('SELECT * FROM evenement ORDER BY date_debut ASC');
             $requete->execute();
-            $evenements = $requete->fetchAll(); ?>
+            $evenements = $requete->fetchAll();
+            $mois = ['', 'Janv.', 'Fev.', 'Mars', 'Avr.', 'Mai', 'Juin', 'Juil.', 'Août', 'Sept.', 'Oct.', 'Nov.', 'Déc.'];
+            ?>
             <?php foreach ($evenements as $evenement): ?>
-                
+                <?php 
+                $date = new DateTime($evenement['date_debut']);
+                $jour = $date->format('j'); 
+                $NomMois = $mois[(int) $date->format('n')];
+                $heure = $date->format('H\hi');
+                $requete = $pdo -> prepare('SELECT * FROM lieu WHERE id_lieu = ?');
+                $requete -> execute($evenement['id_lieu']);
+                $lieux = $requete->fetch(); 
+                ?>
+                <li class="event">
+                    <div class="date">
+                        <span class="day"><?= $jour ?></span><span class="month"><?= $NomMois ?></span>
+                    </div>
+                    <div class="info">
+                        <div class="tags">
+                            <span class="category"><?= htmlspecialchars($noms_categorie[$evenement['id_categorie']-1]['nom_categorie']); ?></span>
+                            <?php if ($evenement['reserve_majeurs'] == 1): ?>
+                                <span class="alert_majeur"> Réservé aux majeurs </span>
+                            <?php endif; ?>
+                        </div>
+                        <h2><a href="/evenement.php?id=<?= (int) $evenement['id_evenement'] ?>"><?= htmlspecialchars($evenement['titre']) ?></a></h2>
+                        <p class="meta"><?= $heure ?> · <?= htmlspecialchars($lieux['nom_lieu']) ?></p>
+                    </div>
+                    <div class="side">
+                        <?php if ($evenement['prix'] == 0): ?>
+                            <span class="price">Gratuit</span>
+                        <?php else: ?>
+                            <span class="price"><?= htmlspecialchars($evenement['prix']) ?></span>
+                        <?php endif; ?>
+                        <span class="places-restantes">places restantes</span>
+                    </div>
+                </li>
             <?php endforeach; ?>
         </ul>
         
     </main>
+    <footer class="footer">
+        <div class="">
+            <span>Asso'Event – Association des étudiants</span>
+            <span>Projet PHP – Bachelor 1</span>
+        </div>
+    </footer>
 
 </body>
 </html>
