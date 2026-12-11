@@ -23,6 +23,7 @@ $router->post('/deconnexion',   [CompteController::class, 'deconnecter']);
 
 $router->post('/evenement/{id}/inscription', [InscriptionController::class, 'inscrire']);
 $router->get('/mes-inscriptions',            [InscriptionController::class, 'mesInscriptions']);
+$router->post('/annuler-inscription',          [InscriptionController::class, 'annuler']);
 
 $router->get('/evenement/{id}/inscrits', [EvenementController::class, 'inscrits']);
 

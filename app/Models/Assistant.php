@@ -199,8 +199,7 @@ final class Assistant
     private function annulation(): array
     {
         return $this->reponse(
-            "L'annulation ne se fait pas encore en ligne. Prévenez l'organisateur de l'événement par email : "
-            . "son adresse est indiquée sur la page de l'événement. Votre place sera alors proposée à la première personne en liste d'attente.",
+            "Ouvrez « Mes inscriptions », puis cliquez sur « Annuler ». Votre place ira à la première personne en liste d'attente. Attention : vous ne pourrez pas vous réinscrire.",
             [], ['Qui contacter ?']
         );
     }

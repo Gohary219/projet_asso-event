@@ -238,8 +238,7 @@ le site (`AssistantController`).
 ## Limites (fidèles à `requetes.sql`)
 
 `requetes.sql` ne contient aucune requête pour les fonctions suivantes ; le site ne les propose donc pas :
-- créer ou modifier un événement ;
-- annuler une inscription ;
-- faire passer automatiquement une personne de la liste d'attente aux inscrits confirmés.
+- créer ou modifier un événement.
 
-La requête 6 indique seulement qui est en tête de la liste d'attente.
+L'annulation d'une inscription, et le passage de la première personne en attente, viennent du
+travail d'Ethan (`annuler-inscription.php`).

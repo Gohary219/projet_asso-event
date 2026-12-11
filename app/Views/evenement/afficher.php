@@ -132,6 +132,7 @@ $id = (int) $evenement['id_evenement'];
                         </p>
                         <form method="post" action="<?= e(url('/evenement/' . $id . '/inscription')) ?>">
                             <input type="hidden" name="csrf" value="<?= e($csrf) ?>">
+                            <input type="hidden" name="id_evenement" value="<?= e($id) ?>">
                             <button type="submit" class="bouton bouton--principal bouton--large" data-magnetique>
                                 <?= icone('billet') ?> Je m'inscris
                             </button>

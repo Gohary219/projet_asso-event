@@ -51,7 +51,7 @@ final class AssistantIA
             - Créer un compte : prénom, nom, email, date de naissance et mot de passe d'au moins 8 caractères.
             - Événement complet : l'inscription est placée en liste d'attente, dans l'ordre d'arrivée.
             - Événement réservé aux majeurs : il faut avoir 18 ans à la date de l'événement.
-            - Annuler : impossible en ligne, il faut écrire à l'organisateur, dont l'email est sur la page de l'événement.
+            - Annuler : page « Mes inscriptions », bouton « Annuler ». On ne peut pas se réinscrire ensuite au même événement.
             - Ses inscriptions : page « Mes inscriptions ».
 
             Nous sommes le {$this->aujourdhui()}.
