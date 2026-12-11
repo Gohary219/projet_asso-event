@@ -27,13 +27,12 @@ function admin_e($valeur): string
 
 function admin_rediriger(string $url)
 {
-    header('Location: ' . url($url)); // Complété : url() donne l'adresse du site
+    header('Location: ' . url($url));
     exit;
 }
 
 function admin_erreur(int $code)
 {
-    // Complété : la page 404 du site, ou un message et retour à l'accueil
     if ($code === 404) {
         (new App\Controllers\ErreurController())->pageIntrouvable();
         exit;
@@ -46,7 +45,7 @@ function exiger_admin(): void
 {
     $id = admin_id_connecte();
     if ($id === null) {
-        admin_rediriger('/connexion'); // Corrigé : page de connexion du site
+        admin_rediriger('/connexion');
     }
     $st = admin_pdo()->prepare('SELECT role FROM utilisateur WHERE id_utilisateur = :id');
     $st->execute([':id' => $id]);
@@ -63,14 +62,13 @@ function admin_flash(string $type, string $message): void
 function admin_afficher_flash(): void
 {
     foreach ($_SESSION['admin_flash'] ?? [] as $f) {
-        App\Core\Session::flash($f['type'], $f['message']); // Complété : notification du site
+        App\Core\Session::flash($f['type'], $f['message']);
     }
     unset($_SESSION['admin_flash']);
 }
 
 function admin_menu(): void
 {
-    // Corrigé : les adresses du site. Ajouté : l'onglet de la page ouverte est en bleu
     $page = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
     $lien = fn($adresse, $nom) => '<a class="filtre" href="' . admin_e(url($adresse)) . '" aria-pressed="'
         . ($page === url($adresse) ? 'true' : 'false') . '">' . $nom . '</a>';

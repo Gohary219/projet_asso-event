@@ -1,10 +1,7 @@
 <?php
 // Requêtes SQL de l'administration
 // Code de Francia Mpemba, complété par Enayatullah Gohary
-// Corrigé : les noms des tables et des colonnes, pour suivre notre base
-// (s_inscrire, statut_inscription, liste_attente, nom_lieu, nom_categorie...)
 
-// Accès aux données de l'administration (membre 5).
 // Aucune requête SQL dans les pages : tout passe par ces fonctions.
 // Dates : comparaisons avec « maintenant » faites en SQL (NOW()).
 // Corrigé : « Passé » = l'événement est terminé (date_fin < NOW()), comme dans requetes.sql

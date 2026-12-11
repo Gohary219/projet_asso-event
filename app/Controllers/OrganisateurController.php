@@ -10,7 +10,6 @@ use App\Core\Controller;
 final class OrganisateurController extends Controller
 {
     // RG18 : seuls un organisateur ou un admin peuvent créer ou modifier un événement
-    // exigerRole() refuse tous les autres
     public function mesEvenements(): void
     {
         $this->exigerRole('organisateur', 'admin');

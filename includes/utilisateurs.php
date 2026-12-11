@@ -1,7 +1,6 @@
 <?php
 // Page « Utilisateurs » : changer le rôle d'une personne
 // Code de Francia Mpemba, complété par Enayatullah Gohary
-// Ajouté : le jeton CSRF des formulaires est vérifié dans AdminController
 require_once __DIR__ . '/admin_garde.php';
 require_once __DIR__ . '/admin_repo.php';
 exiger_admin();
@@ -23,16 +22,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         admin_utilisateur_changer_role($id, $role);
         admin_flash('succes', 'Le rôle de ' . $u['prenom'] . ' ' . $u['nom'] . ' a été modifié.');
     }
-    admin_rediriger('/administration/utilisateurs'); // Corrigé : adresse du site
+    admin_rediriger('/administration/utilisateurs');
 }
 
 $utilisateurs = admin_utilisateurs_liste();
 $titre = 'Utilisateurs';
-// Ajouté : le nom complet des rôles
 $nomsRoles = ['membre' => 'Membre', 'organisateur' => 'Organisateur', 'admin' => 'Administrateur'];
-// Complété : entet.php et pied.php sont ajoutés par le site sur toutes les pages
 ?>
-<?php // Ajouté : le design du site (classes CSS) ?>
 <section class="conteneur page-entete">
     <p class="surtitre">Administration</p>
     <h1 class="titre-page">Les <em>utilisateurs</em></h1>
@@ -43,7 +39,6 @@ $nomsRoles = ['membre' => 'Membre', 'organisateur' => 'Organisateur', 'admin' =>
     <section class="panneau">
     <div class="panneau__entete">
         <h2 class="panneau__titre">Tous les comptes <span class="pastille"><?= count($utilisateurs) ?></span></h2>
-        <?php // Ajouté : la recherche ?>
         <label class="recherche">
             <?= icone('recherche') ?>
             <span class="sr-only">Rechercher une personne</span>
@@ -61,7 +56,7 @@ $nomsRoles = ['membre' => 'Membre', 'organisateur' => 'Organisateur', 'admin' =>
                 <td class="nombre"><?= (int) $u['nb_evenements'] ?></td>
                 <td>
                     <form class="actions" method="post" action="<?= admin_e(url('/administration/utilisateurs')) ?>">
-                        <?= admin_csrf() // Ajouté : protège le formulaire ?>
+                        <?= admin_csrf() ?>
                         <input type="hidden" name="id" value="<?= (int) $u['id_utilisateur'] ?>">
                         <select name="role" aria-label="Rôle de <?= admin_e($u['prenom'] . ' ' . $u['nom']) ?>">
                             <?php foreach (ADMIN_ROLES as $r): ?>

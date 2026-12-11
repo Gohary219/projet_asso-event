@@ -22,7 +22,7 @@ const MAIL_EXPEDITEUR = 'no-reply@asso-event.fr';
 
 // Assistant : sans clé, il répond par mots-clés
 define('CLAUDE_CLE', trim($prive['cle_claude'] ?? ''));
-const CLAUDE_MODELE = 'claude-haiku-5-5'; // plus puissant et plus cher : claude-opus-5-5
+const CLAUDE_MODELE = 'claude-haiku-5-5';
 
 // Les erreurs vont dans le journal PHP, jamais à l'écran
 ini_set('display_errors', '0');

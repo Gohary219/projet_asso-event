@@ -4,10 +4,8 @@
 require_once __DIR__ . "/includes/config.php";
 require_once __DIR__ . "/includes/bdd.php";
 
-// Corrigé : la session est déjà ouverte par le site (session_start() retiré)
-
 if ($_SERVER["REQUEST_METHOD"] !== "POST") { http_response_code(405); exit; }
-if (!isset($_SESSION["id_utilisateur"])) { header("Location: " . url("/connexion")); exit; } // Corrigé : adresse du site
+if (!isset($_SESSION["id_utilisateur"])) { header("Location: " . url("/connexion")); exit; }
 
 $idUtilisateur = $_SESSION["id_utilisateur"];
 $idEvenement   = filter_var($_POST["id_evenement"] ?? "", FILTER_VALIDATE_INT);
@@ -53,7 +51,6 @@ try {
     }
 
     // Si déjà inscrit (hors annulation) :
-    // Corrigé : la table s'appelle s_inscrire, et la colonne statut_inscription
     $requete = $pdo->prepare("SELECT statut_inscription AS statut FROM s_inscrire WHERE id_utilisateur = ? AND id_evenement = ?");
     $requete->execute([$idUtilisateur, $idEvenement]);
     $existante = $requete->fetch();
@@ -70,9 +67,8 @@ try {
     // Si il reste des places : confirmee, sinon : attente
     $requete = $pdo->prepare("SELECT COUNT(*) FROM s_inscrire WHERE id_evenement = ? AND statut_inscription = 'confirmee'");
     $requete->execute([$idEvenement]);
-    $statut = ((int) $requete->fetchColumn() < $evenement["nb_places"]) ? "confirmee" : "liste_attente"; // Corrigé : nom dans la base
+    $statut = ((int) $requete->fetchColumn() < $evenement["nb_places"]) ? "confirmee" : "liste_attente";
 
-    // Première inscription avec INSERT (le UPDATE est retiré à cause de RG23)
         $requete = $pdo->prepare("
             INSERT INTO s_inscrire (id_utilisateur, id_evenement, date_inscription, statut_inscription)
             VALUES (?, ?, NOW(), ?)
@@ -83,7 +79,7 @@ try {
     $message = $statut === "confirmee"
         ? "Inscription confirmée."
         : "L'évènement est complet : vous êtes en liste d'attente.";
-    $type = $statut === "confirmee" ? "succes" : "info"; // Ajouté : couleur du message
+    $type = $statut === "confirmee" ? "succes" : "info";
 
 // Corrigé : PDOException doit être avant RuntimeException,
 // sinon le visiteur voyait le message technique de la base
@@ -103,5 +99,5 @@ try {
 
 $_SESSION["flash"] = $message;
 $_SESSION["flash_type"] = $type;
-header("Location: " . url("/evenement/" . (int) $idEvenement)); // Corrigé : adresse du site
+header("Location: " . url("/evenement/" . (int) $idEvenement));
 exit;

@@ -99,7 +99,6 @@
     width: 100%;
 }
 
-
 /* Badges */
 .badge {
     display: inline-flex;
@@ -174,7 +173,6 @@
     animation: pulse 2s var(--ease-out) infinite;
 }
 
-
 /* Avatars */
 .avatar {
     display: inline-grid;
@@ -196,13 +194,6 @@
     font-family: var(--serif);
     font-size: 1.2rem;
 }
-
-.avatar--petit {
-    width: 30px;
-    height: 30px;
-    font-size: 0.68rem;
-}
-
 
 /* Cartes d'événement */
 .grille-cartes {
@@ -326,7 +317,6 @@
     line-height: 1.15;
 }
 
-
 /* le lien du titre couvre toute la carte */
 .carte__lien::after {
     content: "";
@@ -398,7 +388,6 @@
     display: none;
 }
 
-
 /* Filtres */
 .filtres {
     display: flex;
@@ -459,7 +448,6 @@
     text-align: center;
     color: var(--encre-douce);
 }
-
 
 /* Tuiles */
 .tuiles {
@@ -534,7 +522,6 @@
     background: radial-gradient(circle, rgb(176 138 82 / 0.35), transparent 70%);
     pointer-events: none;
 }
-
 
 /* Panneaux et tableaux */
 .panneau {
@@ -618,13 +605,6 @@
     color: var(--encre-douce);
 }
 
-.cellule-personne {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.7rem;
-}
-
-
 /* Recherche */
 .recherche {
     position: relative;
@@ -656,7 +636,6 @@
     border-color: var(--accent-2);
     box-shadow: 0 0 0 4px var(--accent-pale);
 }
-
 
 /* Formulaires */
 .formulaire {
@@ -793,7 +772,6 @@
     }
 }
 
-
 /* Alertes */
 .alerte {
     display: flex;
@@ -821,7 +799,6 @@
 .alerte--erreur .icone {
     color: var(--danger);
 }
-
 
 /* États vides */
 .vide {
@@ -869,7 +846,6 @@
     background: var(--succes-fond);
     color: var(--succes);
 }
-
 
 /* Jauges */
 .jauges {
@@ -924,7 +900,6 @@ html:not(.js) .jauge__barre {
     font-size: var(--texte-xs);
     color: var(--encre-pale);
 }
-
 
 /* Billet (fiche événement) */
 .billet {
@@ -1017,7 +992,6 @@ html:not(.js) .jauge__barre {
 .billet__note .icone {
     margin-top: 0.2rem;
 }
-
 
 /* Mes billets */
 .billets {
@@ -1113,16 +1087,6 @@ html:not(.js) .jauge__barre {
     border-left: 2px dashed var(--ligne);
 }
 
-.ticket__fleche {
-    color: var(--encre-pale);
-    transition: translate 0.5s var(--ease-out), color 0.3s;
-}
-
-.ticket:hover .ticket__fleche {
-    translate: 0.3rem 0;
-    color: var(--encre);
-}
-
 @media (max-width: 640px) {
     .ticket {
         grid-template-columns: 76px 1fr;
@@ -1139,7 +1103,6 @@ html:not(.js) .jauge__barre {
         border-radius: calc(var(--rayon-m) - 1px) 0 0 0;
     }
 }
-
 
 /* Organisateur, tête de liste */
 .personne {
@@ -1185,7 +1148,6 @@ html:not(.js) .jauge__barre {
         align-items: flex-start;
     }
 }
-
 
 /* Assistant */
 .assistant {
@@ -1511,7 +1473,6 @@ html:not(.js) .jauge__barre {
         width: calc(100vw - 2rem);
     }
 }
-
 
 /* Espace organisateur */
 .formulaire--large {

@@ -2,24 +2,22 @@
 // Page « Mes événements »
 // Code de David Moupaya, complété par Enayatullah Gohary
 // Réservé à l'organisateur et à l'administrateur (règle RG18)
-// Corrigé : le contrôle d'accès était écrit 2 fois, il n'y est plus qu'une fois
 if (session_status() !== PHP_SESSION_ACTIVE) {
     session_start();
 }
 
-require_once __DIR__ . '/bdd.php'; // Ajouté : la connexion $pdo
+require_once __DIR__ . '/bdd.php';
 require_once __DIR__ . '/espaceorganisateur.php';
 
 $utilisateur = $_SESSION['utilisateur'] ?? null;
 
-// Ajouté : l'administrateur
 if (!$utilisateur || !in_array($utilisateur['role'] ?? '', ['organisateur', 'admin'], true)) {
     http_response_code(403);
     echo '<h1>403 - Accès interdit</h1>';
     exit;
 }
 
-$organisateur_id = (int) $utilisateur['id']; // Corrigé : id, dans la session du site
+$organisateur_id = (int) $utilisateur['id'];
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     // Ajouté : refuse un formulaire envoyé par un autre site (CSRF)
@@ -32,17 +30,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $id_evenement = filter_input(INPUT_POST, 'id_evenement', FILTER_VALIDATE_INT) ?: 0;
 
     if ($id_evenement <= 0) {
-        $this->introuvable('Événement introuvable.'); // Complété : page 404 du site
+        $this->introuvable('Événement introuvable.');
     }
 
     $evenement = evenementparid($pdo, $id_evenement);
 
     if (!$evenement) {
-        $this->introuvable('Événement introuvable.'); // Complété : page 404 du site
+        $this->introuvable('Événement introuvable.');
     }
 
     if ((int) $evenement['id_utilisateur'] !== $organisateur_id) {
-        // Complété : message et retour à la liste
         ajouterFlash('error', 'Cet événement appartient à un autre organisateur.');
         $this->rediriger('/mes-evenements');
     }
@@ -73,18 +70,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         ajouterFlash('error', 'Action non reconnue.');
     }
 
-    header('Location: ' . url('/mes-evenements')); // Corrigé : adresse du site
+    header('Location: ' . url('/mes-evenements'));
     exit;
 }
 
 $evenements = listerEvenementsOrganisateur($pdo, $organisateur_id);
 $flashes = consommerFlash();
 
-// Ajouté : couleur et nom de chaque statut
 $badges = ['brouillon' => 'badge--attente', 'publie' => 'badge--succes', 'annule' => 'badge--danger'];
 $noms = ['brouillon' => 'Brouillon', 'publie' => 'Publié', 'annule' => 'Annulé'];
 ?>
-<?php // Ajouté : le design du site (classes CSS), et e() qui protège les textes affichés ?>
 <section class="conteneur page-entete">
     <p class="surtitre" data-reveal>Espace organisateur</p>
     <h1 class="titre-page" data-titre-anime>Mes <em>événements</em></h1>
@@ -93,7 +88,6 @@ $noms = ['brouillon' => 'Brouillon', 'publie' => 'Publié', 'annule' => 'Annulé
 
 <div class="conteneur">
 
-    <?php // Complété : les messages s'affichent dans les notifications du site ?>
     <?php if (!empty($flashes)): ?>
             <?php foreach ($flashes as $flash): ?>
                     <?php App\Core\Session::flash($flash['type'] === 'success' ? 'succes' : 'erreur', $flash['message']); ?>
@@ -121,7 +115,7 @@ $noms = ['brouillon' => 'Brouillon', 'publie' => 'Publié', 'annule' => 'Annulé
             <tbody>
                 <?php foreach ($evenements as $evt): ?>
                     <?php $statut = $evt['statut'] ?? ''; ?>
-                    <?php $estPasse = strtotime($evt['date_debut']) <= time(); // Ajouté ?>
+                    <?php $estPasse = strtotime($evt['date_debut']) <= time(); ?>
                     <tr>
                         <td><strong><?= e($evt['titre'] ?? '') ?></strong></td>
                         <td><?= e(format_date_courte($evt['date_debut'])) ?></td>

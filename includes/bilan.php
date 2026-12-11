@@ -14,9 +14,7 @@ $totalInscrits = array_sum(array_column($recettes, 'nb_confirmes'));
 $taux = array_filter($taux, fn($t) => $t['places'] > 0);
 
 $titre = 'Bilan';
-// Complété : entet.php et pied.php sont ajoutés par le site sur toutes les pages
 ?>
-<?php // Ajouté : le design du site (classes CSS) ?>
 <section class="conteneur page-entete">
     <p class="surtitre" data-reveal>Administration</p>
     <h1 class="titre-page" data-titre-anime>Le <em>bilan</em> de l'asso</h1>
@@ -26,7 +24,6 @@ $titre = 'Bilan';
 <div class="conteneur">
     <?php admin_afficher_flash(); admin_menu(); ?>
 
-    <?php // Ajouté : les 3 chiffres ?>
     <div class="tuiles">
         <div class="tuile tuile--accent" data-reveal style="--delai: 0">
             <span class="tuile__icone"><?= icone('graphique') ?></span>
@@ -65,7 +62,6 @@ $titre = 'Bilan';
             </tr>
         <?php endforeach; ?>
         </tbody>
-        <?php // Ajouté : la ligne du total ?>
         <tfoot><tr><th colspan="3">Total</th><td class="nombre"><?= e($totalInscrits) ?></td><td class="nombre"><?= admin_e(admin_argent($totalRecette)) ?></td></tr></tfoot>
     </table>
     </div>
@@ -74,7 +70,6 @@ $titre = 'Bilan';
 
     <section class="panneau" data-reveal>
     <div class="panneau__entete"><h2 class="panneau__titre">Taux de remplissage par catégorie</h2></div>
-    <?php // Complété : le tableau devient des jauges ?>
     <ul class="jauges">
         <?php foreach ($taux as $t): ?>
             <li class="jauge" data-reveal>

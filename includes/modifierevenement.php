@@ -2,17 +2,15 @@
 // Page « Modifier un événement »
 // Code de David Moupaya, complété par Enayatullah Gohary
 // Réservé à l'organisateur et à l'administrateur (règle RG18)
-// Corrigé : le contrôle d'accès était écrit 2 fois, il n'y est plus qu'une fois
 if (session_status() !== PHP_SESSION_ACTIVE) {
     session_start();
 }
 
-require_once __DIR__ . '/bdd.php'; // Ajouté : la connexion $pdo
+require_once __DIR__ . '/bdd.php';
 require_once __DIR__ . '/espaceorganisateur.php';
 
 $utilisateur = $_SESSION['utilisateur'] ?? null;
 
-// Ajouté : l'administrateur
 if (!$utilisateur || !in_array($utilisateur['role'] ?? '', ['organisateur', 'admin'], true)) {
     http_response_code(403);
     echo '<h1>403 - Accès interdit</h1>';
@@ -20,20 +18,19 @@ if (!$utilisateur || !in_array($utilisateur['role'] ?? '', ['organisateur', 'adm
 }
 
 $organisateur_id = (int) ($utilisateur['id_utilisateur'] ?? $utilisateur['id'] ?? 0);
-$id_evenement = filter_var($_GET['id'] ?? 0, FILTER_VALIDATE_INT) ?: 0; // Corrigé : lit l'adresse /evenement/5
+$id_evenement = filter_var($_GET['id'] ?? 0, FILTER_VALIDATE_INT) ?: 0;
 
 if ($id_evenement <= 0) {
-    $this->introuvable('Événement introuvable.'); // Complété : page 404 du site
+    $this->introuvable('Événement introuvable.');
 }
 
 $evenement = evenementparid($pdo, $id_evenement);
 
 if (!$evenement) {
-    $this->introuvable('Événement introuvable.'); // Complété : page 404 du site
+    $this->introuvable('Événement introuvable.');
 }
 
 if ((int) $evenement['id_utilisateur'] !== $organisateur_id) {
-    // Complété : message et retour à la liste
     ajouterFlash('error', 'Cet événement appartient à un autre organisateur.');
     $this->rediriger('/mes-evenements');
 }
@@ -104,8 +101,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $erreurs[] = 'Le nombre de places doit être au moins égal à 1.';
     }
 
-    $capacites = array_column($lieux, 'capacite', 'id_lieu'); // Ajouté : la capacité de chaque lieu
-    if (!isset($capacites[$valeurs['id_lieu']])) { // Complété : le lieu doit exister
+    $capacites = array_column($lieux, 'capacite', 'id_lieu');
+    if (!isset($capacites[$valeurs['id_lieu']])) {
         $erreurs[] = 'Veuillez sélectionner un lieu valide.';
     // Ajouté : règle RG21, pas plus de places que la capacité du lieu
     } elseif ((int) $valeurs['nb_places'] > $capacites[$valeurs['id_lieu']]) {
@@ -147,7 +144,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $pdo->commit();
 
             ajouterFlash('success', 'L\'événement a été mis à jour.');
-            header('Location: ' . url('/mes-evenements')); // Corrigé : adresse du site
+            header('Location: ' . url('/mes-evenements'));
             exit;
             }
             $pdo->rollBack();
@@ -158,7 +155,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 ?>
-<?php // Ajouté : le design du site (classes CSS), et e() qui protège les textes affichés ?>
 <section class="conteneur page-entete">
     <a class="retour retour--sombre" href="<?= e(url('/mes-evenements')) ?>"><?= icone('fleche-gauche') ?> Retour à mes événements</a>
     <p class="surtitre">Espace organisateur</p>

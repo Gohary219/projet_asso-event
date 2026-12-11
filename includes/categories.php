@@ -1,7 +1,6 @@
 <?php
 // Page « Catégories » : ajouter, renommer, supprimer
 // Code de Francia Mpemba, complété par Enayatullah Gohary
-// Ajouté : le jeton CSRF des formulaires est vérifié dans AdminController
 require_once __DIR__ . '/admin_garde.php';
 require_once __DIR__ . '/admin_repo.php';
 exiger_admin();
@@ -36,7 +35,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 admin_flash('erreur', 'Cette catégorie est utilisée par un événement : suppression impossible.');
             }
         }
-        admin_rediriger('/administration/categories'); // Corrigé : adresse du site
+        admin_rediriger('/administration/categories');
     }
 
     $nom = trim($_POST['nom'] ?? '');
@@ -64,9 +63,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 $categories = admin_categories_liste();
 $titre = 'Catégories';
-// Complété : entet.php et pied.php sont ajoutés par le site sur toutes les pages
 ?>
-<?php // Ajouté : le design du site (classes CSS) ?>
 <section class="conteneur page-entete">
     <p class="surtitre">Administration</p>
     <h1 class="titre-page">Les <em>catégories</em></h1>
@@ -88,7 +85,7 @@ $titre = 'Catégories';
                     <a class="lien-souligne" href="<?= admin_e(url('/administration/categories?modifier=' . (int) $c['id_categorie'] . '#formulaire')) ?>">Renommer</a>
                     <form method="post" action="<?= admin_e(url('/administration/categories')) ?>"
                           onsubmit="return confirm('Supprimer cette catégorie ?');">
-                        <?= admin_csrf() // Ajouté : protège le formulaire ?>
+                        <?= admin_csrf() ?>
                         <input type="hidden" name="action" value="supprimer">
                         <input type="hidden" name="id" value="<?= (int) $c['id_categorie'] ?>">
                         <button type="submit" class="bouton bouton--secondaire bouton--petit">Supprimer</button>

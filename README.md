@@ -151,7 +151,7 @@ projet_php/
 ├── app/
 │   ├── helpers.php               Fonctions d'affichage : e(), url(), format_date()…
 │   ├── Core/                     Le moteur MVC (voir ci-dessus)
-│   ├── Models/                   Evenement, Inscription, Utilisateur, Statistique, Assistant, AssistantIA
+│   ├── Models/                   Evenement, Inscription, Utilisateur, Assistant, AssistantIA
 │   ├── Controllers/              Agenda, Evenement, Inscription, Compte, Admin, Assistant, Erreur
 │   └── Views/
 │       ├── layout.php            Structure commune de toutes les pages

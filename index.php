@@ -1,9 +1,7 @@
 <?php
 // Page d'accueil : l'agenda
 // Code de Matthias Bruey, complété par Enayatullah Gohary
-// Complété : <head>, menu et pied de page sont ajoutés par le site (entet.php et pied.php)
-?>
-    <?php 
+
     require_once __DIR__ . "/includes/bdd.php";
     
     $filter = filter_var($_GET['filter'] ?? '', FILTER_VALIDATE_INT);
@@ -24,7 +22,6 @@
     $placesRestantes = array_column($tous, 'places_restantes', 'id_evenement');
     ?>
 
-<?php // Ajouté : le haut de la page d'accueil ?>
 <section class="heros">
     <div class="heros__fond" aria-hidden="true">
         <span class="tache tache--1"></span>
@@ -96,7 +93,7 @@
 
 <div class="defilant" aria-hidden="true">
     <div class="defilant__piste">
-        <?php for ($i = 0; $i < 2; $i++): /* doublé pour que la boucle soit continue */ ?>
+        <?php for ($i = 0; $i < 2; $i++): ?>
             <span>Soirées</span><?= icone('eclat') ?>
             <span>Sport</span><?= icone('eclat') ?>
             <span>Culture</span><?= icone('eclat') ?>
@@ -138,17 +135,15 @@
             </div>
                 <p class="section-entete__texte" data-reveal> Les prochains événements de l'association, du plus proche au plus lointain. </p>
             <?php 
-            $email = $_SESSION['email'] ?? ''; // Corrigé : un visiteur n'a pas d'email
+            $email = $_SESSION['email'] ?? '';
             $requete = $pdo->prepare('SELECT role FROM utilisateur WHERE email = ?');
             $requete->execute([$email]);
             $roleCompte = $requete->fetchColumn(); ?>
-            <?php // Corrigé : fetchColumn() donne le rôle seul. Ajouté : l'administrateur ?>
             <?php if ($roleCompte == 'organisateur' || $roleCompte == 'admin'): ?>
                 <a class="bouton bouton--secondaire" href="<?= e(url('/evenement/creer')) ?>"> Créer un évènement </a>
             <?php endif; ?>
         </div>
 
-    <?php // Ajouté : message si l'agenda est vide ?>
     <?php if (count($tous) === 0): ?>
         <div class="vide" data-reveal>
             <span class="vide__icone"><?= icone('calendrier') ?></span>
@@ -157,7 +152,6 @@
         </div>
     <?php else: ?>
 
-        <?php // Ajouté : data-filtre (filtre sans recharger la page) et le nombre d'événements ?>
         <div class="filtres" role="group" aria-label="Filtrer par catégorie" data-reveal>
             <a class="filtre" role="button" href="<?= e(url('/#agenda')) ?>" <?= $filter ? '' : 'data-filtre="tous"' ?> aria-pressed="<?= $filter ? 'false' : 'true' ?>">
                 Tous <span class="filtre__nombre"><?= count($tous) ?></span>
@@ -196,7 +190,7 @@
                 $NomMois = $mois[(int) $date->format('n')];
                 $heure = $date->format('H\hi');
                 $requete = $pdo -> prepare('SELECT * FROM lieu WHERE id_lieu = ?');
-                $requete -> execute([$evenement['id_lieu']]); // Corrigé : execute() attend un tableau
+                $requete -> execute([$evenement['id_lieu']]);
                 $lieux = $requete->fetch(); 
 
                 // Corrigé : cherche la catégorie par son numéro, et pas par sa position dans la liste
@@ -227,7 +221,6 @@
                         <?php else: ?>
                             <span class="carte__prix"><?= htmlspecialchars(format_euros($evenement['prix'])) ?></span>
                         <?php endif; ?>
-                        <?php // Complété : le vrai nombre de places ?>
                         <?php if ($places <= 0): ?>
                             <span class="badge badge--complet">Complet</span>
                         <?php else: ?>

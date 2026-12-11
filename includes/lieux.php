@@ -1,7 +1,6 @@
 <?php
 // Page « Lieux » : ajouter, modifier, supprimer
 // Code de Francia Mpemba, complété par Enayatullah Gohary
-// Ajouté : le jeton CSRF des formulaires est vérifié dans AdminController
 require_once __DIR__ . '/admin_garde.php';
 require_once __DIR__ . '/admin_repo.php';
 exiger_admin();
@@ -36,7 +35,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 admin_flash('erreur', 'Ce lieu est utilisé par un événement : suppression impossible.');
             }
         }
-        admin_rediriger('/administration/lieux'); // Corrigé : adresse du site
+        admin_rediriger('/administration/lieux');
     }
 
     // Ajout ou modification
@@ -70,9 +69,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 $lieux = admin_lieux_liste();
 $titre = 'Lieux';
-// Complété : entet.php et pied.php sont ajoutés par le site sur toutes les pages
 ?>
-<?php // Ajouté : le design du site (classes CSS) ?>
 <section class="conteneur page-entete">
     <p class="surtitre">Administration</p>
     <h1 class="titre-page">Les <em>lieux</em></h1>
@@ -97,7 +94,7 @@ $titre = 'Lieux';
                     <a class="lien-souligne" href="<?= admin_e(url('/administration/lieux?modifier=' . (int) $l['id_lieu'] . '#formulaire')) ?>">Modifier</a>
                     <form method="post" action="<?= admin_e(url('/administration/lieux')) ?>"
                           onsubmit="return confirm('Supprimer ce lieu ?');">
-                        <?= admin_csrf() // Ajouté : protège le formulaire ?>
+                        <?= admin_csrf() ?>
                         <input type="hidden" name="action" value="supprimer">
                         <input type="hidden" name="id" value="<?= (int) $l['id_lieu'] ?>">
                         <button type="submit" class="bouton bouton--secondaire bouton--petit">Supprimer</button>
@@ -112,7 +109,6 @@ $titre = 'Lieux';
 
     <form id="formulaire" class="formulaire formulaire--large" method="post" action="<?= admin_e(url('/administration/lieux')) ?><?= $idModif !== null ? '?modifier=' . (int) $idModif : '' ?>">
     <h2 class="formulaire__titre"><?= $idModif !== null ? 'Modifier le lieu' : 'Ajouter un lieu' ?></h2>
-        <?php // Complété : toutes les erreurs dans un encadré rouge ?>
         <?php if ($erreurs): ?>
             <div class="alerte alerte--erreur" role="alert">
                 <?= icone('alerte') ?>

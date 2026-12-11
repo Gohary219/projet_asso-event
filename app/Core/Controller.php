@@ -22,7 +22,6 @@ abstract class Controller
             'classePage' => '',
         ];
 
-        // Données utilisées par le layout sur toutes les pages
         $donnees['utilisateurConnecte'] = Session::utilisateur();
         $donnees['messages']            = Session::lireMessages();
         $donnees['csrf']                = Csrf::jeton();

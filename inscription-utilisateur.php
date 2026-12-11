@@ -4,12 +4,8 @@
 require_once __DIR__ . "/includes/config.php";
 require_once __DIR__ . "/includes/bdd.php";
 
-// Corrigé : ligne de test retirée, elle connectait tout le monde avec le compte n° 1
-// Corrigé : la session est déjà ouverte par le site (session_start() retiré)
 if (!isset($_SESSION["id_utilisateur"])) { header("Location: " . url("/connexion")); exit;}
 
-// Corrigé : noms de notre base (s_inscrire, statut_inscription, liste_attente)
-// Ajouté : le lieu
 $requete = $pdo->prepare("
     SELECT i.id_evenement, i.statut_inscription AS statut, i.date_inscription,
            e.titre, e.date_debut, l.nom_lieu, l.ville,
@@ -42,14 +38,12 @@ foreach ($inscriptions as $i) {
 $nbConfirmees = count(array_filter($aVenir, fn($i) => $i["statut"] === "confirmee"));
 $nbAttente = count($aVenir) - $nbConfirmees;
 ?>
-<?php // Ajouté : le design du site (classes CSS, icônes, billets) ?>
 <section class="conteneur page-entete">
     <p class="surtitre" data-reveal>Mon espace</p>
     <h1 class="titre-page" data-titre-anime>Mes <em>billets</em></h1>
     <p class="intro" data-reveal>Vos prochains événements, puis votre historique.</p>
 </section>
 
-<?php // Complété : le message $_SESSION["flash"] est affiché par le site sur toutes les pages ?>
 <div class="conteneur">
 <?php if (empty($aVenir)): ?>
     <div class="vide" data-reveal>
@@ -59,7 +53,6 @@ $nbAttente = count($aVenir) - $nbConfirmees;
         <a class="bouton bouton--principal" href="<?= e(url('/#agenda')) ?>" data-magnetique>Découvrir l'agenda</a>
     </div>
 <?php else: ?>
-    <?php // Ajouté : les 3 chiffres ?>
     <div class="tuiles">
         <div class="tuile" data-reveal style="--delai: 0">
             <span class="tuile__icone"><?= icone('calendrier') ?></span>
@@ -79,7 +72,6 @@ $nbAttente = count($aVenir) - $nbConfirmees;
     </div>
 <?php endif; ?>
 
-<?php // Complété : le tableau devient une liste de billets, affichée 2 fois (à venir, historique) ?>
 <?php foreach (["" => $aVenir, "Historique" => $historique] as $nom => $inscriptions): ?>
     <?php if (empty($inscriptions)) continue; ?>
     <?php if ($nom !== ""): ?>

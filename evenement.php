@@ -1,10 +1,8 @@
 <?php
 // Fiche d'un événement
 // Code de Matthias Bruey, complété par Enayatullah Gohary
-// Complété : <head>, menu et pied de page sont ajoutés par le site (entet.php et pied.php)
-?>
-    <?php require_once __DIR__ . '/includes/bdd.php'; ?>
-    <?php
+
+        require_once __DIR__ . '/includes/bdd.php';
         $id = filter_var($_GET['id'] ?? '', FILTER_VALIDATE_INT);
 
         if ($id === false) {
@@ -12,7 +10,6 @@
             die("Identifiant d'événement invalide.");
         };
 
-        // Corrigé : l.nom_lieu et c.nom_categorie (noms de notre base). Ajouté : adresse, ville, email
         $requete = $pdo->prepare("SELECT e.*, l.nom_lieu, l.adresse, l.ville, c.nom_categorie, u.prenom AS prenomOrganisateur, u.nom AS nomOrganisateur, u.email AS organisateur_email
         FROM evenement e
         JOIN lieu l ON l.id_lieu = e.id_lieu
@@ -23,7 +20,7 @@
         $evenement = $requete->fetch();
 
         if (!$evenement) {
-            $this->introuvable('Événement introuvable.'); // Complété : page 404 du site
+            $this->introuvable('Événement introuvable.');
         };
 
         /* Variables pour séparer le jour, le mois, l'année et l'heure de la date */
@@ -33,7 +30,6 @@
         $debut = new DateTime($evenement['date_debut']);
         $dateTexte = $debut->format('j') . ' ' . $mois[(int) $debut->format('n')] . ' ' . $debut->format('Y') . ' à ' . $debut->format('H\hi');
         $fin = new DateTime($evenement['date_fin']);
-        // Corrigé : le mois de fin s'affichait en chiffre
         $dateFin = $fin->format('j') . ' ' . $mois[(int) $fin->format('n')] . ' ' . $fin->format('Y') . ' à ' . $fin->format('H\hi');
 
         // Corrigé : on compte seulement les inscriptions confirmées
@@ -42,7 +38,7 @@
         $nbInscrits = $requete->fetchColumn();
         $placesRestantes = $evenement['nb_places'] - $nbInscrits;
 
-        $prix = htmlspecialchars(number_format((float) $evenement['prix'], 2, ',', ' ')); // Complété : 8,00 au lieu de 8.00
+        $prix = htmlspecialchars(number_format((float) $evenement['prix'], 2, ',', ' '));
         $prix = ($evenement['prix'] > 0) ? $prix . " €" : "Gratuit";
 
         $titrePage = $evenement['titre'];
@@ -53,7 +49,6 @@
         $estPasse = $debut <= new DateTime();
         $inscriptionOuverte = $evenement['statut'] === 'publie' && !$estPasse;
 ?>
-    <?php // Ajouté : le design du site (classes CSS, photo, icônes) ?>
     <article>
         <header class="banniere">
             <div class="banniere__media" data-parallaxe="0.25">
@@ -99,7 +94,6 @@
             <p class="fiche__description"><?= htmlspecialchars($evenement['description']) ?></p>
         </section>
 
-        <?php // Ajouté : l'organisateur (Matthias lisait déjà son nom dans la base) ?>
         <section data-reveal>
             <p class="surtitre">L'équipe</p>
             <h2 class="fiche__titre">Organisation</h2>
@@ -140,7 +134,6 @@
                 </div>
                 <div>
                 <dt><?= icone('billet') ?>Places</dt>
-                <?php // Complété : liste d'attente quand c'est complet ?>
                 <dd><?= $placesRestantes > 0 ? $placesRestantes . ' restantes sur ' . (int) $evenement['nb_places'] : "Complet : liste d'attente" ?></dd>
                 </div>
             </dl>

@@ -2,17 +2,15 @@
 // Page « Liste des inscrits »
 // Code de David Moupaya, complété par Enayatullah Gohary
 // Réservé à l'organisateur et à l'administrateur (règle RG18)
-// Corrigé : le contrôle d'accès était écrit 2 fois, il n'y est plus qu'une fois
 if (session_status() !== PHP_SESSION_ACTIVE) {
     session_start();
 }
 
-require_once __DIR__ . '/bdd.php'; // Ajouté : la connexion $pdo
+require_once __DIR__ . '/bdd.php';
 require_once __DIR__ . '/espaceorganisateur.php';
 
 $utilisateur = $_SESSION['utilisateur'] ?? null;
 
-// Ajouté : l'administrateur
 if (!$utilisateur || !in_array($utilisateur['role'] ?? '', ['organisateur', 'admin'], true)) {
     http_response_code(403);
     echo '<h1>403 - Accès interdit</h1>';
@@ -20,20 +18,19 @@ if (!$utilisateur || !in_array($utilisateur['role'] ?? '', ['organisateur', 'adm
 }
 
 $organisateur_id = (int) ($utilisateur['id_utilisateur'] ?? $utilisateur['id'] ?? 0);
-$id_evenement = filter_var($_GET['id'] ?? 0, FILTER_VALIDATE_INT) ?: 0; // Corrigé : lit l'adresse /evenement/5
+$id_evenement = filter_var($_GET['id'] ?? 0, FILTER_VALIDATE_INT) ?: 0;
 
 if ($id_evenement <= 0) {
-    $this->introuvable('Événement introuvable.'); // Complété : page 404 du site
+    $this->introuvable('Événement introuvable.');
 }
 
 $evenement = evenementparid($pdo, $id_evenement);
 
 if (!$evenement) {
-    $this->introuvable('Événement introuvable.'); // Complété : page 404 du site
+    $this->introuvable('Événement introuvable.');
 }
 
 if ((int) $evenement['id_utilisateur'] !== $organisateur_id) {
-    // Complété : message et retour à la liste
     ajouterFlash('error', 'Cet événement appartient à un autre organisateur.');
     $this->rediriger('/mes-evenements');
 }
@@ -48,7 +45,6 @@ $nbConfirmes = $compteurs['confirmee'] ?? 0;
 $attente = array_filter($inscrits, fn($i) => $i['statut_inscription'] === 'liste_attente');
 $premier = reset($attente);
 ?>
-<?php // Ajouté : le design du site (classes CSS), et e() qui protège les textes affichés ?>
 <section class="conteneur page-entete">
     <a class="retour retour--sombre" href="<?= e(url('/mes-evenements')) ?>"><?= icone('fleche-gauche') ?> Retour à mes événements</a>
     <p class="surtitre" data-reveal>Inscrits</p>
@@ -63,14 +59,12 @@ $premier = reset($attente);
 
 <div class="conteneur">
 
-    <?php // Complété : les messages s'affichent dans les notifications du site ?>
     <?php if (!empty($flashes)): ?>
             <?php foreach ($flashes as $flash): ?>
                     <?php App\Core\Session::flash($flash['type'] === 'success' ? 'succes' : 'erreur', $flash['message']); ?>
             <?php endforeach; ?>
     <?php endif; ?>
 
-    <?php // Ajouté : les 4 chiffres ?>
     <div class="tuiles">
         <?php foreach ([
             ["Confirmés sur " . (int) ($evenement['nb_places'] ?? 0), $nbConfirmes, "coche"],
@@ -104,7 +98,6 @@ $premier = reset($attente);
         <section class="panneau" data-reveal>
         <div class="panneau__entete">
             <h2 class="panneau__titre">Liste des inscrits <span class="pastille"><?= count($inscrits) ?></span></h2>
-            <?php // Ajouté : la recherche ?>
             <label class="recherche">
                 <?= icone('recherche') ?>
                 <span class="sr-only">Rechercher un inscrit</span>

@@ -12,13 +12,10 @@ if (!$evenement) {
 }
 $inscrits = admin_inscrits_evenement($id);
 
-// Corrigé : « attente » s'écrit « liste_attente » dans notre base
 $groupes = ['confirmee' => 'Confirmés', 'liste_attente' => 'Liste d\'attente', 'annulee' => 'Annulés'];
 
 $titre = 'Inscrits';
-// Complété : entet.php et pied.php sont ajoutés par le site sur toutes les pages
 ?>
-<?php // Ajouté : le design du site (classes CSS) ?>
 <section class="conteneur page-entete">
     <p class="surtitre">Inscrits</p>
     <h1 class="titre-page"><?= admin_e($evenement['titre']) ?></h1>

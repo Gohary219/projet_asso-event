@@ -4,7 +4,6 @@
 ?>
 <footer class="pied">
     <div class="conteneur">
-        <?php // Ajouté : slogan et liens utiles ?>
         <div class="pied__appel" data-reveal>
             <p class="surtitre surtitre--clair">On se retrouve bientôt ?</p>
             <p class="pied__slogan">Chaque semaine, <em>une nouvelle raison</em> de sortir.</p>
@@ -43,7 +42,6 @@
     </div>
     <p class="pied__geant" aria-hidden="true">Asso'Event</p>
 </footer>
-<?php // Ajouté : les messages et l'assistant ?>
 <?php require RACINE . '/app/Views/partials/notifications.php'; ?>
 <?php require RACINE . '/app/Views/partials/assistant.php'; ?>
 </body>

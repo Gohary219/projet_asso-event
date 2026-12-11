@@ -8,9 +8,7 @@ exiger_admin();
 $lignes = admin_controle_mineurs();
 
 $titre = 'Contrôle';
-// Complété : entet.php et pied.php sont ajoutés par le site sur toutes les pages
 ?>
-<?php // Ajouté : le design du site (classes CSS) ?>
 <section class="conteneur page-entete">
     <p class="surtitre" data-reveal>Administration</p>
     <h1 class="titre-page" data-titre-anime>Contrôle des <em>mineurs</em></h1>

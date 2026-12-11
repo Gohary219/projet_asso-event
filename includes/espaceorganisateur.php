@@ -28,7 +28,6 @@ function consommerFlash(): array
 
 function evenementparid(PDO $pdo, int $id_evenement): array|false
 {
-    // Ajouté : le nom du lieu
     $sql = 'SELECT e.*, l.nom_lieu FROM evenement e
             JOIN lieu l ON l.id_lieu = e.id_lieu
             WHERE e.id_evenement = :id_evenement';
@@ -63,7 +62,7 @@ function publierEvenement(PDO $pdo, int $id_evenement): bool
     $stmt = $pdo->prepare($sql);
     $stmt->execute(['id_evenement' => $id_evenement]);
 
-    return $stmt->rowCount() > 0; // Corrigé : vrai seulement si l'événement a été publié
+    return $stmt->rowCount() > 0;
 }
 
 function annulerEvenementEtInscriptions(PDO $pdo, int $id_evenement): bool
