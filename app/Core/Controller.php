@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Core;
 
+use App\Models\Utilisateur;
+
 abstract class Controller
 {
     /**
@@ -47,6 +49,11 @@ abstract class Controller
     protected function exigerRole(string ...$roles): array
     {
         $utilisateur = $this->exigerConnexion();
+
+        // On relit le rôle dans la base : si un admin vient de le changer, c'est immédiat
+        $utilisateur['role'] = (new Utilisateur())->role($utilisateur['id']) ?? '';
+        $_SESSION['utilisateur']['role'] = $utilisateur['role'];
+
         if (!in_array($utilisateur['role'], $roles, true)) {
             Session::flash('erreur', "Vous n'avez pas les droits nécessaires pour accéder à cette page.");
             $this->rediriger('/');

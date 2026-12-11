@@ -40,3 +40,9 @@ $router->post('/assistant', [AssistantController::class, 'repondre']);
 
 $router->get('/bilan',          [AdminController::class, 'bilan']);
 $router->get('/administration', [AdminController::class, 'controle']);
+
+// Administration (fichiers de Francia)
+foreach (['lieux', 'categories', 'utilisateurs'] as $page) {
+    $router->get('/administration/' . $page,  [AdminController::class, $page]);
+    $router->post('/administration/' . $page, [AdminController::class, $page]);
+}

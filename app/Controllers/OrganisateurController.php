@@ -29,7 +29,11 @@ final class OrganisateurController extends Controller
 
     public function inscrits(int $id): void
     {
-        $this->page('inscription.php', 'Inscrits', $this->exigerRole('organisateur', 'admin'), $id);
+        $utilisateur = $this->exigerRole('organisateur', 'admin');
+
+        // L'admin voit la page de Francia, l'organisateur celle de David
+        $fichier = $utilisateur['role'] === 'admin' ? 'inscrits.php' : 'inscription.php';
+        $this->page($fichier, 'Inscrits', $utilisateur, $id);
     }
 
     /** Charge un fichier de David, puis l'affiche dans le design du site */

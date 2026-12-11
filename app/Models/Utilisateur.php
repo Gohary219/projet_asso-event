@@ -22,6 +22,14 @@ final class Utilisateur extends Model
         return $compte === false ? null : $compte;
     }
 
+    /** Rôle actuel dans la base (null si le compte n'existe plus) */
+    public function role(int $id): ?string
+    {
+        $requete = $this->bdd->prepare('SELECT role FROM utilisateur WHERE id_utilisateur = :id');
+        $requete->execute(['id' => $id]);
+        return $requete->fetchColumn() ?: null;
+    }
+
     /** Crée un compte membre (rôle et date de création par défaut, RG5 et RG6) */
     public function creer(string $nom, string $prenom, string $email, string $motDePasse, string $dateNaissance): int
     {

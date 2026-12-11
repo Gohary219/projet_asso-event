@@ -1,22 +1,29 @@
 <?php
-// Garde de l'administration + utilitaires (membre 5)
+// Protège l'administration + petites fonctions utiles
+// Auteur : Francia Mpemba
+// Complété par : Enayatullah Gohary
+//
+// Ce qui va  : exiger_admin() vérifie le rôle dans la base à chaque page
+// Complété   : connexion, messages et adresses du site
 
-if (session_status() === PHP_SESSION_NONE) {
-    session_start();
-}
+use App\Controllers\ErreurController;
+use App\Core\Database;
+use App\Core\Session;
 
-require_once __DIR__ . '/bdd.php'; // définit $pdo
+// Francia : session_start() et require 'bdd.php'
+// Complété : le site a déjà ouvert la session et la connexion
 
 function admin_pdo(): PDO
 {
-    global $pdo;
-    return $pdo;
+    // Francia : global $pdo; return $pdo;
+    return Database::connexion();
 }
 
-// À ADAPTER : clé de session qui contient l'id de l'utilisateur connecté
+// Francia : « À ADAPTER », elle lisait $_SESSION['id_utilisateur']
+// Complété : l'utilisateur connecté de notre site
 function admin_id_connecte(): ?int
 {
-    return isset($_SESSION['id_utilisateur']) ? (int) $_SESSION['id_utilisateur'] : null;
+    return Session::utilisateur()['id'] ?? null;
 }
 
 function admin_e($valeur): string
@@ -26,29 +33,28 @@ function admin_e($valeur): string
 
 function admin_rediriger(string $url)
 {
-    header('Location: ' . $url);
+    // Complété : url() ajoute le dossier du site (/projet_php)
+    header('Location: ' . url($url));
     exit;
 }
 
 function admin_erreur(int $code)
 {
-    http_response_code($code);
-    require __DIR__ . '/entet.php';
-    echo '<main class="container"><h1>' . $code . ' – '
-        . ($code === 404 ? 'Page introuvable' : 'Accès interdit') . '</h1>';
-    echo $code === 404
-        ? '<p>La ressource demandée n\'existe pas.</p>'
-        : '<p>Cet espace est réservé aux administrateurs.</p>';
-    echo '</main>';
-    require __DIR__ . '/pied.php';
-    exit;
+    // Francia : affichait sa propre page d'erreur
+    // Complété : la page 404 du site, ou un message si l'accès est interdit
+    if ($code === 404) {
+        (new ErreurController())->pageIntrouvable();
+        exit;
+    }
+    admin_flash('erreur', 'Cet espace est réservé aux administrateurs.');
+    admin_rediriger('/');
 }
 
 function exiger_admin(): void
 {
     $id = admin_id_connecte();
     if ($id === null) {
-        admin_rediriger('../connexion.php'); // À ADAPTER : page de connexion
+        admin_rediriger('/connexion'); // Corrigé : connexion.php n'existe pas
     }
     $st = admin_pdo()->prepare('SELECT role FROM utilisateur WHERE id_utilisateur = :id');
     $st->execute([':id' => $id]);
@@ -59,7 +65,9 @@ function exiger_admin(): void
 
 function admin_flash(string $type, string $message): void
 {
-    $_SESSION['admin_flash'][] = ['type' => $type, 'message' => $message];
+    // Francia : $_SESSION['admin_flash'][] = ['type' => $type, 'message' => $message];
+    // Complété : message affiché avec le design du site
+    Session::flash($type, $message);
 }
 
 function admin_afficher_flash(): void
@@ -70,12 +78,28 @@ function admin_afficher_flash(): void
     unset($_SESSION['admin_flash']);
 }
 
-function admin_menu(): void
+// Corrigé : les adresses du site. Ajouté : l'onglet de la page ouverte en surbrillance
+function admin_menu(string $page): void
 {
-    echo '<nav class="admin-menu">'
-        . '<a href="bilan.php">Bilan</a> · <a href="controle.php">Contrôle</a> · '
-        . '<a href="lieux.php">Lieux</a> · <a href="categories.php">Catégories</a> · '
-        . '<a href="utilisateurs.php">Utilisateurs</a></nav>';
+    $liens = [
+        '/bilan'                       => 'Bilan',
+        '/administration'              => 'Contrôle',
+        '/administration/lieux'        => 'Lieux',
+        '/administration/categories'   => 'Catégories',
+        '/administration/utilisateurs' => 'Utilisateurs',
+    ];
+    echo '<nav class="filtres admin-menu" aria-label="Menu administration">';
+    foreach ($liens as $adresse => $nom) {
+        echo '<a class="filtre" href="' . admin_e(url($adresse)) . '" aria-pressed="'
+            . ($adresse === $page ? 'true' : 'false') . '">' . $nom . '</a>';
+    }
+    echo '</nav>';
+}
+
+// Ajouté : le champ caché qui protège chaque formulaire (CSRF)
+function admin_csrf(): string
+{
+    return '<input type="hidden" name="csrf" value="' . admin_e(App\Core\Csrf::jeton()) . '">';
 }
 
 function admin_argent($montant): string

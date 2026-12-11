@@ -242,5 +242,6 @@ le site (`AssistantController`).
   `annuler-inscription.php`, `inscription-utilisateur.php`).
 - **David** : espace organisateur, pour créer, modifier, publier ou annuler un événement
   (dossier `includes/`). Réservé aux organisateurs et aux admins (RG18).
+- **Francia** : administration (bilan, contrôle, lieux, catégories, utilisateurs), dossier `includes/`.
 
 Leur code d'origine est gardé dans leurs fichiers, en bas ou en commentaire.

@@ -37,7 +37,8 @@
 
         <div class="pied__bas">
             <p>&copy; <?= e(date('Y')) ?> <?= e(NOM_SITE) ?></p>
-            <p>Fait avec soin par l'équipe de l'association</p>
+            <?php // Texte de Francia (includes/pied.php) ?>
+            <p>Association des étudiants · Projet PHP – Bachelor 1</p>
         </div>
     </div>
 
