@@ -1,37 +1,245 @@
-# Asso'Event – Base de données
+# Asso'Event – Site de billetterie
 
-Base de données d'un site de gestion d'événements associatifs :
-comptes, lieux, catégories, événements et inscriptions avec liste d'attente.
+Site web de la billetterie de l'association étudiante : agenda des événements,
+inscription en ligne avec liste d'attente, espace organisateur, bilan et contrôle
+de cohérence.
 
-## Membres du groupe
+Le site repose uniquement sur le dossier [bdd/asso-event/](bdd/asso-event/) :
+règles de gestion, modèle de données, script de création, données de test et
+les 10 requêtes de [requetes.sql](bdd/asso-event/requetes.sql).
 
-- Francia MPEMBA
-- Matthias BRUEY
-- David MOUPAYA
-- Ethan ROUSSEAU-FILIPPINI
-- Enayatullah GOHARY
+## Équipe
 
-## Contenu du dossier
+- Enayatullah Gohary
+- Ethan Rousseau-Filippini
+- Matthias Bruey
+- David Moupaya
+- Francia Mpemba
 
-| Fichier | Contenu |
+## Technologies
+
+- PHP 8 natif, organisé en **MVC**, sans framework ni dépendance externe
+- MySQL 8 (base `asso_event`), accès par PDO et requêtes préparées
+- HTML5, CSS3 et JavaScript natifs (modules ES), sans bibliothèque
+- Polices (Fraunces, Inter) et photos hébergées dans le projet : le site fonctionne sans Internet
+- Compatible WampServer (Apache avec `mod_rewrite`)
+
+## Installation
+
+1. Placer le dossier du projet dans `C:\wamp64\www\projet_php` et démarrer WampServer.
+2. Dans phpMyAdmin (http://localhost/phpmyadmin), onglet **Importer**, exécuter dans l'ordre :
+   1. `bdd/asso-event/creation.sql` : crée la base `asso_event` (la supprime si elle existe) ;
+   2. `bdd/asso-event/donnees.sql` : insère le jeu de test.
+
+   Le fichier `requetes.sql` n'a pas besoin d'être importé. Si vous l'importez, sa
+   requête 10 inscrit l'utilisateur n° 22 à l'événement n° 6.
+3. Vérifier les paramètres de connexion dans [config/config.php](config/config.php).
+   Par défaut : `localhost`, utilisateur `root`, mot de passe vide (WampServer).
+4. Ouvrir http://localhost/projet_php/
+
+> Les adresses propres (`/evenement/5`, `/connexion`…) utilisent le module Apache
+> `mod_rewrite`, actif par défaut sur WampServer. S'il ne l'est pas : clic gauche
+> sur l'icône Wamp → Apache → Modules Apache → cocher `rewrite_module`.
+
+> Les requêtes utilisent `NOW()`. Ce qui s'affiche (événements à venir ou passés)
+> dépend donc de la date du jour. Le jeu de test couvre septembre 2026 à juin 2027.
+
+## Comptes de test
+
+Mot de passe de tous les comptes : **`Campus2026!`**
+
+| Rôle | Nom | Email | Utile pour tester |
+|---|---|---|---|
+| Admin | Claire Lambert | `claire.lambert@etu-assoevent.fr` | Bilan, Administration, liste des inscrits de tous les événements |
+| Organisateur | Yanis Benali | `yanis.benali@etu-assoevent.fr` | Organise les n° 1, 8 (complet, avec liste d'attente) et 11 |
+| Organisateur | Ines Moreau | `ines.moreau@etu-assoevent.fr` | Organise les n° 3, 5 et 12 (brouillon) |
+| Membre | Lea Dupont | `lea.dupont@etu-assoevent.fr` | A 4 inscriptions à venir (n° 5, 6, 8 et 11) |
+| Membre | Louise Michel | `louise.michel@etu-assoevent.fr` | En tête de la liste d'attente du n° 8 |
+| Membre mineur | Noah Durand | `noah.durand@etu-assoevent.fr` | Inscription refusée aux événements réservés aux majeurs (n° 9 et 11) |
+| Membre mineure | Lina Faure | `lina.faure@etu-assoevent.fr` | Même cas que Noah Durand |
+
+Les membres n° 26 à 185 (même mot de passe) servent à remplir les événements de façon réaliste :
+entre 66 % et 88 % des places sont prises, et la soirée jeux de société (n° 8, 30 places) est complète.
+
+## L'architecture MVC
+
+Le code est séparé en trois rôles, chacun dans son dossier :
+
+| Rôle | Dossier | Contient | Ne contient jamais |
+|---|---|---|---|
+| **Modèle** | `app/Models/` | les requêtes SQL (R1 à R10) | de HTML, de redirection |
+| **Vue** | `app/Views/` | le HTML et l'affichage des variables | de SQL, de décision |
+| **Contrôleur** | `app/Controllers/` | la logique : droits, vérifications, choix de la vue | de SQL, de HTML |
+
+### Le trajet d'une requête
+
+Exemple : un visiteur ouvre `http://localhost/projet_php/evenement/5`.
+
+```
+Navigateur
+   │  GET /projet_php/evenement/5
+   ▼
+.htaccess ──────────► public/index.php          (le contrôleur frontal : porte d'entrée unique)
+                          │
+                          ▼
+                     Router  (app/Core/Router.php)
+                          │  lit config/routes.php : « GET /evenement/{id} → EvenementController::afficher »
+                          ▼
+                     EvenementController->afficher(5)
+                          │  1. demande les données au modèle
+                          ▼
+                     Evenement->trouver(5)  ──► requête 2 (SQL) ──► MySQL
+                          │  2. reçoit la ligne de l'événement
+                          ▼
+                     $this->render('evenement/afficher', [...])
+                          │  3. transmet les données à la vue
+                          ▼
+                     app/Views/evenement/afficher.php   (HTML de la page)
+                          │  insérée dans
+                          ▼
+                     app/Views/layout.php               (en-tête, menu, pied de page)
+                          │
+                          ▼
+                     Page HTML envoyée au navigateur
+```
+
+### Le « moteur » (`app/Core/`)
+
+| Fichier | Rôle |
 |---|---|
-| `regles-de-gestion.md` | Règles de gestion et dictionnaire de données |
-| `MCD_asso.png` | Modèle conceptuel de données (image) |
-| `mcd_asso.loo` | MCD, fichier source Looping |
-| `mld.md` | Modèle logique de données et choix des clés étrangères |
-| `mld_asso.loo` | MLD, fichier source Looping |
-| `creation.sql` | Création de la base, des tables et des contraintes |
-| `donnees.sql` | Jeu de données de test |
-| `requetes.sql` | Les 10 requêtes du futur site |
+| `Router.php` | associe une URL à un contrôleur (routes déclarées dans `config/routes.php`) |
+| `Controller.php` | classe mère des contrôleurs : `render()`, `rediriger()`, `exigerConnexion()`, `exigerRole()` |
+| `View.php` | génère une vue puis l'insère dans le layout |
+| `Model.php` | classe mère des modèles : fournit `$this->bdd` (PDO) |
+| `Database.php` | la connexion PDO unique |
+| `Session.php` | utilisateur connecté et messages flash |
+| `Csrf.php` | jeton de protection des formulaires |
+| `ErrorHandler.php` | page d'erreur claire en cas de problème technique |
+| `ClaudeClient.php` | appel de l'API Claude pour l'assistant |
+| `Mailer.php` | envoi des emails en SMTP, sans bibliothèque (voir « Emails et assistant ») |
 
-## Installation (phpMyAdmin)
+## Pages du site
 
-Environnement : MySQL 8, interclassement `utf8mb4_0900_ai_ci`.
+| Page | URL | Contrôleur → vue | Accès | Requêtes |
+|---|---|---|---|---|
+| Agenda | `/` | `AgendaController::index` → `agenda/index` | Tout le monde | R1, R3 |
+| Fiche d'un événement | `/evenement/{id}` | `EvenementController::afficher` → `evenement/afficher` | Tout le monde (brouillons invisibles) | R2 |
+| Inscription | `/evenement/{id}/inscription` (POST) | `InscriptionController::inscrire` | Utilisateur connecté | R10 (transaction, `SELECT … FOR UPDATE`) |
+| Mes inscriptions | `/mes-inscriptions` | `InscriptionController::mesInscriptions` → `inscription/mes-inscriptions` | Utilisateur connecté | R4 |
+| Espace organisateur | `/evenement/{id}/inscrits` | `EvenementController::inscrits` → `evenement/inscrits` | Organisateur de l'événement, ou admin | R2, R5, R6 |
+| Bilan | `/bilan` | `AdminController::bilan` → `admin/bilan` | Admin | R7, R8 |
+| Administration | `/administration` | `AdminController::controle` → `admin/controle` | Admin | R9 |
+| Créer un compte | `/creer-compte` | `CompteController::formulaireCreation` / `creer` → `compte/creer` | Visiteur | `INSERT INTO utilisateur` (mot de passe haché avec `password_hash()`) |
+| Connexion | `/connexion` | `CompteController::formulaireConnexion` / `connecter` → `compte/connexion` | Visiteur | recherche par email, puis `password_verify()` |
+| Déconnexion | `/deconnexion` (POST) | `CompteController::deconnecter` | Utilisateur connecté | – |
+| Assistant (appel JavaScript) | `/assistant` (POST) | `AssistantController::repondre` → réponse JSON | Tout le monde | R1, R2, R3, R4 |
 
-Dans l'onglet **Importer**, exécuter les fichiers dans cet ordre :
+On accède à l'Espace organisateur par le bouton **« Voir la liste des inscrits »**
+de la fiche de l'événement. Ce bouton n'apparaît que pour l'organisateur de
+l'événement et pour l'admin.
 
-1. `creation.sql` : crée la base `asso_event` (la supprime si elle existe déjà) ;
-2. `donnees.sql` : insère le jeu de test ;
-3. `requetes.sql` : exécute les requêtes.
+## Arborescence
 
-Mot de passe de tous les comptes de test : `Campus2026!`
+```
+projet_php/
+├── .htaccess                     Redirige tout vers public/ (protège app/ et config/)
+├── config/
+│   ├── config.php                Paramètres (base, emails, erreurs, fuseau horaire)
+│   ├── prive.exemple.php         Modèle à copier en prive.php (accès Gmail et clé Claude)
+│   └── routes.php                Table des routes : URL → contrôleur
+├── app/
+│   ├── helpers.php               Fonctions d'affichage : e(), url(), format_date()…
+│   ├── Core/                     Le moteur MVC (voir ci-dessus)
+│   ├── Models/                   Evenement, Inscription, Utilisateur, Statistique, Assistant, AssistantIA
+│   ├── Controllers/              Agenda, Evenement, Inscription, Compte, Admin, Assistant, Erreur
+│   └── Views/
+│       ├── layout.php            Structure commune de toutes les pages
+│       ├── partials/             En-tête, pied de page, notifications, assistant
+│       ├── emails/               Modèles des emails envoyés
+│       ├── agenda/  evenement/  inscription/  compte/  admin/  erreurs/
+├── public/                       Seul dossier accessible depuis le navigateur
+│   ├── index.php                 Contrôleur frontal (porte d'entrée unique)
+│   ├── .htaccess                 Envoie toute adresse inconnue vers index.php
+│   ├── css/                      base, layout, composants, pages, animations
+│   ├── js/app.js                 Point d'entrée JavaScript
+│   ├── js/modules/               Un fichier par effet
+│   ├── fonts/                    Polices Fraunces et Inter
+│   └── img/                      Photos (libres de droits, Unsplash)
+├── storage/emails/               Emails enregistrés quand aucun serveur SMTP n'est réglé
+└── bdd/asso-event/               Dossier de conception (base de données)
+```
+
+## Design et effets
+
+Style clair et raffiné : fond ivoire, accent bleu nuit, touches dorées, titres en
+serif (Fraunces). Toutes les couleurs sont des variables CSS en haut de
+[public/css/base.css](public/css/base.css) : changer `--accent` change toute l'ambiance.
+
+| Effet | Fichier | Technique |
+|---|---|---|
+| Rideau d'ouverture (1re visite) | `js/modules/rideau.js` | `sessionStorage`, `clip-path` |
+| En-tête en verre dépoli, masqué en descendant | `js/modules/entete.js` | `backdrop-filter`, `requestAnimationFrame` |
+| Barre de progression de lecture | `css/layout.css` | CSS `animation-timeline: scroll()` (+ secours JS) |
+| Apparition au défilement | `js/modules/revelation.js` | `IntersectionObserver` |
+| Titres révélés mot par mot | `js/modules/titre-anime.js` | découpage du DOM + transitions CSS |
+| Compteurs animés | `js/modules/compteurs.js` | `requestAnimationFrame`, `Intl.NumberFormat` |
+| Parallaxe des photos | `js/modules/parallaxe.js` | `transform` au défilement |
+| Cartes inclinées en 3D avec reflet | `js/modules/inclinaison.js` | variables CSS, `perspective` |
+| Boutons magnétiques | `js/modules/magnetique.js` | propriété CSS `translate` |
+| Curseur personnalisé | `js/modules/curseur.js` | interpolation (`lerp`) |
+| Photos chargées en fondu | `js/modules/images.js` | évènement `load` |
+| Filtres animés par catégorie | `js/modules/filtres.js` | `document.startViewTransition()` |
+| Photo qui « s'envole » de la carte à la fiche | `css/animations.css` | View Transitions entre pages (`@view-transition`) |
+| Recherche instantanée dans les inscrits | `js/modules/recherche.js` | normalisation des accents |
+| Œil du mot de passe, jauge de solidité | `js/modules/formulaires.js` | – |
+| Notifications qui glissent | `js/modules/notifications.js` | animations CSS |
+| Assistant (bulle en bas à droite) | `js/modules/assistant.js` | `fetch()`, `sessionStorage` |
+
+Accessibilité : si l'utilisateur a réduit les animations dans les réglages de son
+appareil (`prefers-reduced-motion`), tous les mouvements sont désactivés. Sans
+JavaScript, tout le contenu reste visible et utilisable.
+
+### Photos
+
+La base n'a pas de colonne image : la photo d'un événement est choisie d'après sa
+catégorie, dans `public/img/categories/` (`soiree-1.jpg`, `soiree-2.jpg`…, avec une
+version réduite `-800.jpg` pour les cartes). Pour changer une photo, remplacer le
+fichier en gardant le même nom ; pour en ajouter une, déposer `soiree-6.jpg` et
+`soiree-6-800.jpg`. Photos : [Unsplash](https://unsplash.com/license) (licence libre).
+
+## Emails et assistant
+
+Les accès, facultatifs, se règlent dans `config/prive.php`, à créer en copiant
+`config/prive.exemple.php` (ne jamais partager ni publier `prive.php`) :
+
+- **Gmail** : l'adresse et un mot de passe d'application
+  (https://myaccount.google.com/apppasswords). À la création d'un compte, un email de
+  confirmation est envoyé. Sans ces accès, il est affiché sur la page `/email-confirmation`
+  et enregistré dans `storage/emails/`.
+- **Claude** : une clé API (https://platform.claude.com, payant). L'assistant discute alors
+  librement ; les événements lui sont fournis depuis la base. Le modèle se choisit dans
+  `config/config.php` (`CLAUDE_MODELE`). Sans clé, sans Internet ou en cas d'erreur, il
+  répond par mots-clés (`app/Models/Assistant.php`).
+
+Les questions des visiteurs et le titre de leurs inscriptions sont envoyés à Anthropic, sans
+leur nom ni leur email. Limites : 30 questions par heure et par visiteur, 300 par jour pour
+le site (`AssistantController`).
+
+## Sécurité
+
+- Requêtes préparées pour toutes les requêtes SQL.
+- `htmlspecialchars()`, via la fonction `e()`, pour tout affichage.
+- Seul `public/` est accessible : le code (`app/`) et les réglages (`config/`) ne peuvent pas être ouverts depuis le navigateur.
+- Mots de passe vérifiés avec `password_verify()`. L'identifiant de session est renouvelé à la connexion.
+- Les actions qui modifient des données (inscription, déconnexion) passent en POST, avec un jeton CSRF.
+- Aucune erreur technique n'est affichée : elles sont écrites dans le journal PHP et l'utilisateur voit un message clair.
+- Cookie de session `HttpOnly` et `SameSite=Lax`.
+
+## Limites (fidèles à `requetes.sql`)
+
+`requetes.sql` ne contient aucune requête pour les fonctions suivantes ; le site ne les propose donc pas :
+- créer ou modifier un événement ;
+- annuler une inscription ;
+- faire passer automatiquement une personne de la liste d'attente aux inscrits confirmés.
+
+La requête 6 indique seulement qui est en tête de la liste d'attente.
