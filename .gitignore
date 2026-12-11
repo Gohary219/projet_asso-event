@@ -11,3 +11,9 @@ desktop.ini
 
 # Fichiers de log
 *.log
+# Accès privés (Gmail, clé Claude) : copier config/prive.exemple.php
+config/prive.php
+
+# Fichiers créés par le site (emails enregistrés, quota de l'assistant)
+storage/*
+!storage/.htaccess
