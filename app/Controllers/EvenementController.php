@@ -13,25 +13,15 @@ final class EvenementController extends Controller
 {
     public function afficher(int $id): void
     {
-        $evenement = (new Evenement())->trouver($id);   // R2
-
-        if ($evenement === null) {
-            $this->introuvable("Cet événement n'existe pas ou n'est pas encore publié.");
-        }
-
-        $utilisateur = Session::utilisateur();
-        $estAnnule   = $evenement['statut'] === 'annule';
-        $estPasse    = strtotime($evenement['date_debut']) <= time();
+        // Fichier de Matthias : evenement.php (à la racine du projet)
+        ob_start();
+        require RACINE . '/evenement.php';
+        $fiche = ob_get_clean();
 
         $this->render('evenement/afficher', [
-            'titre'      => $evenement['titre'],
+            'titre'      => $titrePage,
             'classePage' => 'page-evenement',
-            'evenement'  => $evenement,
-            'estAnnule'  => $estAnnule,
-            'estPasse'   => $estPasse,
-            // Inscriptions ouvertes seulement pour un événement publié à venir (RG26)
-            'inscriptionOuverte' => $evenement['statut'] === 'publie' && !$estPasse,
-            'peutGerer'          => $this->peutGerer($utilisateur, $evenement),
+            'fiche'      => $fiche,
         ]);
     }
 

@@ -31,7 +31,8 @@ export function initialiserFiltres() {
     }
 
     boutons.forEach((bouton) => {
-        bouton.addEventListener('click', () => {
+        bouton.addEventListener('click', (evenement) => {
+            evenement.preventDefault(); // le lien ne recharge pas la page
             const categorie = bouton.dataset.filtre;
 
             if (!document.startViewTransition) {

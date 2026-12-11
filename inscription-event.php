@@ -79,6 +79,8 @@ try {
 
     // Ajouté : règle RG23, pas de réinscription après une annulation
     // (remplace le UPDATE d'Ethan qui réinscrivait la personne)
+    // Ethan : UPDATE inscription SET statut = ?, date_inscription = NOW()
+    //         WHERE id_utilisateur = ? AND id_evenement = ?
     if ($existante !== false) {
         throw new RuntimeException("Vous avez annulé cette inscription : elle ne peut pas être refaite.");
     }
