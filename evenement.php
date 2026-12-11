@@ -34,15 +34,17 @@
          'Juillet', 'Août', 'Septembre', 'Octobre', 'Novembre', 'Décembre'];
  
         $debut = new DateTime($evenement['date_debut']);
-        $dateTexte = $debut->format('j') . ' ' . $mois[(int) $debut->format('n')] . ' ' . $debut->format('Y');
-        $heureDebut = $debut->format('H\hi');
+        $dateTexte = $debut->format('j') . ' ' . $mois[(int) $debut->format('n')] . ' ' . $debut->format('Y') . ' à ' . $debut->format('H\hi');
         $fin = new DateTime($evenement['date_fin']);
-        $heureFin = $fin->format('H\hi');
+        $dateFin = $fin->format('j') . ' ' . $fin->format('n') . ' ' . $fin->format('Y') . ' à ' . $fin->format('H\hi');
 
         $requete = $pdo->prepare('SELECT COUNT(*) FROM s_inscrire WHERE id_evenement = ?');
         $requete->execute([$id]);
         $nbInscrits = $requete->fetchColumn();
         $placesRestantes = $evenement['nb_places'] - $nbInscrits;
+
+        $prix = htmlspecialchars($evenement['prix']);
+        $prix = (htmlspecialchars($evenement['prix']) > 0) ? htmlspecialchars($evenement['prix']) . " €" : "Gratuit";
 
         $titrePage = $evenement['titre'] . ' – Asso’Event';
         require __DIR__ . '/includes/entet.php';
@@ -67,17 +69,17 @@
         </section>
         <aside class="infos-evenement">
             <dl>
-                <dt>Date</dt>
+                <dt>Date de début</dt>
                 <dd><?= $dateTexte ?></dd>
  
-                <dt>Horaire</dt>
-                <dd><?= $heureDebut ?><?= $heureFin ? ' – ' . $heureFin : '' ?></dd>
+                <dt>Date de fin</dt>
+                <dd><?= $dateFin ?></dd>
  
                 <dt>Lieu</dt>
                 <dd><?= htmlspecialchars($evenement['nom_lieu']) ?></dd>
  
                 <dt>Tarif</dt>
-                <dd><?= htmlspecialchars($evenement['prix']) ?></dd>
+                <dd><?= $prix ?></dd>
  
                 <dt>Places</dt>
                 <dd><?= $placesRestantes ?> restantes</dd>

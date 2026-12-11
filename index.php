@@ -8,7 +8,10 @@
 </head>
 <body>
     <?php 
-    require_once __DIR__ . "/includes/bdd.php";?>
+    require_once __DIR__ . "/includes/bdd.php";
+    
+    $filter = filter_var($_GET['filter'] ?? '', FILTER_VALIDATE_INT);
+    ?>
 
     <header class="page-header">
         <nav class="nav" aria-label="Navigation principale">
@@ -47,18 +50,25 @@
 
         <ul class="filters" aria-label="Filtrer par catégorie">
             <li><a href="" aria-current="true"> Toutes </a> </li>
-            <?php $requete = $pdo->prepare('SELECT nom_categorie FROM categorie');
+            <?php $requete = $pdo->prepare('SELECT nom_categorie, id_categorie FROM categorie');
             $requete->execute();
-            $noms_categorie = $requete->fetchAll(); ?>
-            <?php foreach ($noms_categorie as $nom_categorie): ?> 
-                <li><a href=""> <?= htmlspecialchars($nom_categorie['nom_categorie']) ?></a></li>
+            $categories = $requete->fetchAll(); ?>
+            <?php foreach ($categories as $categorie): ?> 
+                <li><a href="index.php?filter=<?= htmlspecialchars($categorie['id_categorie']) ?>"> <?= htmlspecialchars($categorie['nom_categorie']) ?></a></li>
             <?php endforeach; ?>
         </ul>
 
         <ul class="events">
-            <?php $requete = $pdo -> prepare('SELECT * FROM evenement ORDER BY date_debut ASC');
-            $requete->execute();
-            $evenements = $requete->fetchAll();
+            <?php 
+            if ($filter != '') {
+                $requete = $pdo -> prepare('SELECT * FROM evenement WHERE id_categorie = ? ORDER BY date_debut ASC ');
+                $requete->execute([$filter]);
+                $evenements = $requete->fetchAll();
+            } else {
+                $requete = $pdo -> prepare('SELECT * FROM evenement ORDER BY date_debut ASC');
+                $requete->execute();
+                $evenements = $requete->fetchAll();
+            };
             $mois = ['', 'Janv.', 'Fev.', 'Mars', 'Avr.', 'Mai', 'Juin', 'Juil.', 'Août', 'Sept.', 'Oct.', 'Nov.', 'Déc.'];
             ?>
             <?php foreach ($evenements as $evenement): ?>
@@ -77,7 +87,7 @@
                     </div>
                     <div class="info">
                         <div class="tags">
-                            <span class="category"><?= htmlspecialchars($noms_categorie[$evenement['id_categorie']-1]['nom_categorie']); ?></span>
+                            <span class="category"><?= htmlspecialchars($categories[$evenement['id_categorie']-1]['nom_categorie']); ?></span>
                             <?php if ($evenement['reserve_majeurs'] == 1): ?>
                                 <span class="alert_majeur"> Réservé aux majeurs </span>
                             <?php endif; ?>
