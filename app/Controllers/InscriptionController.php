@@ -6,29 +6,24 @@ namespace App\Controllers;
 
 use App\Core\Controller;
 
-// Les inscriptions utilisent les 3 fichiers d'Ethan (à la racine du projet)
+// Les inscriptions (code d'Ethan dans le dossier actions/)
 final class InscriptionController extends Controller
 {
     public function inscrire(int $id): void
     {
         $this->exigerConnexion();
-        require RACINE . '/inscription-event.php';
+        require __DIR__ . '/actions/inscrire.php';
     }
 
     public function annuler(): void
     {
         $this->exigerConnexion();
-        require RACINE . '/annuler-inscription.php';
+        require __DIR__ . '/actions/annuler.php';
     }
 
     public function mesInscriptions(): void
     {
         $this->exigerConnexion();
-
-        $this->render('inscription/mes-inscriptions', [
-            'titre'      => 'Mes inscriptions',
-            'pageActive' => 'mes-inscriptions',
-            'classePage' => 'page-billets',
-        ]);
+        require __DIR__ . '/actions/mes-inscriptions.php';
     }
 }

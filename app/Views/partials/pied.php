@@ -42,7 +42,7 @@
     </div>
     <p class="pied__geant" aria-hidden="true">Asso'Event</p>
 </footer>
-<?php require RACINE . '/app/Views/partials/notifications.php'; ?>
-<?php require RACINE . '/app/Views/partials/assistant.php'; ?>
+<?php require __DIR__ . '/notifications.php'; ?>
+<?php require __DIR__ . '/assistant.php'; ?>
 </body>
 </html>

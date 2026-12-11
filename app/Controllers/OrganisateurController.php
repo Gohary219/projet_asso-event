@@ -6,51 +6,39 @@ namespace App\Controllers;
 
 use App\Core\Controller;
 
-// L'espace organisateur utilise les 5 fichiers de David (dossier includes/)
+// L'espace organisateur (code de David dans le dossier actions/)
+// RG18 : seuls un organisateur ou un admin peuvent créer ou modifier un événement
 final class OrganisateurController extends Controller
 {
-    // RG18 : seuls un organisateur ou un admin peuvent créer ou modifier un événement
     public function mesEvenements(): void
     {
         $this->exigerRole('organisateur', 'admin');
-        $this->page('mesevenement.php', 'Mes événements');
+        require __DIR__ . '/actions/mes-evenements.php';
     }
 
     public function creer(): void
     {
         $this->exigerRole('organisateur', 'admin');
-        $this->page('creerunevenement.php', 'Créer un événement');
+        require __DIR__ . '/actions/creer-evenement.php';
     }
 
     public function modifier(int $id): void
     {
         $this->exigerRole('organisateur', 'admin');
-        $this->page('modifierevenement.php', "Modifier l'événement", $id);
+        $_GET['id'] = $id; // l'adresse /evenement/5/modifier devient ?id=5, lu par son code
+        require __DIR__ . '/actions/modifier-evenement.php';
     }
 
     public function inscrits(int $id): void
     {
         $utilisateur = $this->exigerRole('organisateur', 'admin');
+        $_GET['id'] = $id;
 
         // L'admin voit la page de Francia, l'organisateur celle de David
-        $fichier = $utilisateur['role'] === 'admin' ? 'inscrits.php' : 'inscription.php';
-        $this->page($fichier, 'Inscrits', $id);
-    }
-
-    /** Charge un fichier de David, puis l'affiche dans le design du site */
-    private function page(string $fichier, string $titre, int $id = 0): void
-    {
-        $_GET['id'] = $id; // l'adresse /evenement/5/modifier devient ?id=5, lu par leur code
-
-        ob_start();
-        require RACINE . '/includes/' . $fichier;
-        $page = ob_get_clean();
-
-        $this->render('organisateur/page', [
-            'titre'      => $titre,
-            'pageActive' => 'mes-evenements',
-            'classePage' => 'page-organisateur',
-            'page'       => $page,
-        ]);
+        if ($utilisateur['role'] === 'admin') {
+            require __DIR__ . '/actions/admin/inscrits.php';
+        } else {
+            require __DIR__ . '/actions/inscrits.php';
+        }
     }
 }

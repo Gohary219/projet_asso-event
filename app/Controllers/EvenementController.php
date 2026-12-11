@@ -10,17 +10,8 @@ final class EvenementController extends Controller
 {
     public function afficher(int $id): void
     {
-        // Fichier de Matthias : evenement.php (à la racine du projet)
         $_GET['id'] = $id; // l'adresse /evenement/5 devient ?id=5, lu par son code
-        ob_start();
-        require RACINE . '/evenement.php';
-        $fiche = ob_get_clean();
-
-        $this->render('evenement/afficher', [
-            'titre'      => $titrePage,
-            'classePage' => 'page-evenement',
-            'fiche'      => $fiche,
-        ]);
+        require __DIR__ . '/actions/evenement.php'; // code de Matthias
     }
 
     // Admin, ou organisateur de cet événement (reconnu par son email, unique d'après RG2)

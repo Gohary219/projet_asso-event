@@ -1,7 +1,7 @@
 <?php
 // En-tête et menu de toutes les pages (chargé par app/Views/layout.php)
 // Code de Francia Mpemba, complété par Enayatullah Gohary
-require_once __DIR__ . '/config.php';
+require_once RACINE . '/config/groupe.php';
 
 $connecte = isset($_SESSION['id_utilisateur']);
 $role = $_SESSION['role'] ?? 'membre';

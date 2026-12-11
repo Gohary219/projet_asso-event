@@ -1,6 +1,6 @@
 <?php
 // Connexion à la base, utilisée par les fichiers du groupe
-require_once __DIR__ . '/config.php';
+require_once __DIR__ . '/groupe.php';
 
 try {
 $pdo = new PDO(

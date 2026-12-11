@@ -28,7 +28,7 @@ $router->post('/annuler-inscription',          [InscriptionController::class, 'a
 
 $router->get('/evenement/{id}/inscrits', [OrganisateurController::class, 'inscrits']);
 
-// Espace organisateur (fichiers de David)
+// Espace organisateur (code de David)
 $router->get('/mes-evenements',           [OrganisateurController::class, 'mesEvenements']);
 $router->post('/mes-evenements',          [OrganisateurController::class, 'mesEvenements']);
 $router->get('/evenement/creer',          [OrganisateurController::class, 'creer']);
@@ -41,7 +41,7 @@ $router->post('/assistant', [AssistantController::class, 'repondre']);
 $router->get('/bilan',          [AdminController::class, 'bilan']);
 $router->get('/administration', [AdminController::class, 'controle']);
 
-// Administration (fichiers de Francia)
+// Administration (code de Francia)
 foreach (['lieux', 'categories', 'utilisateurs'] as $page) {
     $router->get('/administration/' . $page,  [AdminController::class, $page]);
     $router->post('/administration/' . $page, [AdminController::class, $page]);

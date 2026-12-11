@@ -6,7 +6,7 @@ if (session_status() === PHP_SESSION_NONE) {
     session_start();
 }
 
-require_once __DIR__ . '/bdd.php'; // définit $pdo
+require_once RACINE . '/config/bdd.php'; // définit $pdo
 
 function admin_pdo(): PDO
 {
@@ -47,9 +47,7 @@ function exiger_admin(): void
     if ($id === null) {
         admin_rediriger('/connexion');
     }
-    $st = admin_pdo()->prepare('SELECT role FROM utilisateur WHERE id_utilisateur = :id');
-    $st->execute([':id' => $id]);
-    if ($st->fetchColumn() !== 'admin') {
+    if ((new App\Models\Utilisateur())->role($id) !== 'admin') {
         admin_erreur(403);
     }
 }

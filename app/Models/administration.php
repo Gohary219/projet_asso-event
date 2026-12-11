@@ -1,5 +1,5 @@
 <?php
-// Requêtes SQL de l'administration
+// Modèle : requêtes SQL de l'administration
 // Code de Francia Mpemba, complété par Enayatullah Gohary
 
 // Aucune requête SQL dans les pages : tout passe par ces fonctions.

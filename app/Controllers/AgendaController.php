@@ -6,15 +6,11 @@ namespace App\Controllers;
 
 use App\Core\Controller;
 
-// L'agenda utilise le fichier de Matthias : index.php (à la racine du projet)
+// L'agenda (code de Matthias dans actions/agenda.php)
 final class AgendaController extends Controller
 {
     public function index(): void
     {
-        $this->render('agenda/index', [
-            'titre'      => 'Agenda',
-            'pageActive' => 'agenda',
-            'classePage' => 'page-accueil',
-        ]);
+        require __DIR__ . '/actions/agenda.php';
     }
 }
