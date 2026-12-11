@@ -235,10 +235,12 @@ le site (`AssistantController`).
 - Aucune erreur technique n'est affichée : elles sont écrites dans le journal PHP et l'utilisateur voit un message clair.
 - Cookie de session `HttpOnly` et `SameSite=Lax`.
 
-## Limites (fidèles à `requetes.sql`)
+## Travail du groupe
 
-`requetes.sql` ne contient aucune requête pour les fonctions suivantes ; le site ne les propose donc pas :
-- créer ou modifier un événement.
+- **Matthias** : agenda et fiche d'un événement (`index.php`, `evenement.php`).
+- **Ethan** : inscription, annulation et « Mes inscriptions » (`inscription-event.php`,
+  `annuler-inscription.php`, `inscription-utilisateur.php`).
+- **David** : espace organisateur, pour créer, modifier, publier ou annuler un événement
+  (dossier `includes/`). Réservé aux organisateurs et aux admins (RG18).
 
-L'annulation d'une inscription, et le passage de la première personne en attente, viennent du
-travail d'Ethan (`annuler-inscription.php`).
+Leur code d'origine est gardé dans leurs fichiers, en bas ou en commentaire.

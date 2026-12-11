@@ -8,6 +8,7 @@ use App\Controllers\AssistantController;
 use App\Controllers\CompteController;
 use App\Controllers\EvenementController;
 use App\Controllers\InscriptionController;
+use App\Controllers\OrganisateurController;
 
 /** @var \App\Core\Router $router */
 
@@ -25,7 +26,15 @@ $router->post('/evenement/{id}/inscription', [InscriptionController::class, 'ins
 $router->get('/mes-inscriptions',            [InscriptionController::class, 'mesInscriptions']);
 $router->post('/annuler-inscription',          [InscriptionController::class, 'annuler']);
 
-$router->get('/evenement/{id}/inscrits', [EvenementController::class, 'inscrits']);
+$router->get('/evenement/{id}/inscrits', [OrganisateurController::class, 'inscrits']);
+
+// Espace organisateur (fichiers de David)
+$router->get('/mes-evenements',           [OrganisateurController::class, 'mesEvenements']);
+$router->post('/mes-evenements',          [OrganisateurController::class, 'mesEvenements']);
+$router->get('/evenement/creer',          [OrganisateurController::class, 'creer']);
+$router->post('/evenement/creer',         [OrganisateurController::class, 'creer']);
+$router->get('/evenement/{id}/modifier',  [OrganisateurController::class, 'modifier']);
+$router->post('/evenement/{id}/modifier', [OrganisateurController::class, 'modifier']);
 
 $router->post('/assistant', [AssistantController::class, 'repondre']);
 

@@ -8,7 +8,7 @@
 - **RG3** – Le mot de passe n'est jamais stocké en clair : on stocke son hash (`password_hash()`, 60 caractères).
 - **RG4** – La date de naissance permet de savoir si l'utilisateur est majeur à la date d'un événement.
 - **RG5** – La date de création du compte est renseignée automatiquement.
-- **RG6** – Un utilisateur a un rôle : `membre` (par défaut), `organisateur` (crée et gère des événements) ou `admin`.
+- **RG6** – Un utilisateur a un rôle : `membre` (par défaut), `organisateur` (crée et gère ses événements) ou `admin` (gère le site, crée et gère ses événements).
 
 ### Lieux
 - **RG7** – Un lieu possède un nom, une adresse, une ville et une capacité maximale d'accueil (au moins 1).
@@ -26,7 +26,7 @@
 - **RG15** – Le nombre de places est d'au moins 1.
 - **RG16** – Un événement peut être réservé aux personnes majeures (par défaut : non).
 - **RG17** – Un événement a un statut : `brouillon` (par défaut, invisible des membres), `publie` ou `annule`.
-- **RG18** – Un événement est créé par un et un seul utilisateur, qui a le rôle organisateur ; un organisateur peut créer zéro, un ou plusieurs événements *(rôle : règle respectée dans les données)*.
+- **RG18** – Seul un organisateur ou un admin peut créer ou modifier un événement. Un événement est créé par un et un seul utilisateur, qui est le seul à pouvoir le modifier ; un organisateur ou un admin peut créer zéro, un ou plusieurs événements.
 - **RG19** – Un événement se déroule dans un et un seul lieu.
 - **RG20** – Un événement appartient à une et une seule catégorie.
 - **RG21** – Le nombre de places d'un événement ne dépasse pas la capacité du lieu *(règle respectée dans les données)*.

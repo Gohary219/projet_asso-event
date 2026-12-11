@@ -55,9 +55,6 @@ $nbParCategorie = array_count_values(array_column($tous, 'id_categorie'));
 // Code de Matthias : les mois en français
 $mois = ['', 'Janv.', 'Févr.', 'Mars', 'Avr.', 'Mai', 'Juin', 'Juil.', 'Août', 'Sept.', 'Oct.', 'Nov.', 'Déc.'];
 
-// Matthias : bouton « Créer un évènement » pour l'organisateur
-// À faire : quand la page de création (David) sera reliée au site
-
 // Ci-dessous : le design du site
 ?>
 <section class="heros">
@@ -172,6 +169,10 @@ $mois = ['', 'Janv.', 'Févr.', 'Mars', 'Avr.', 'Mai', 'Juin', 'Juil.', 'Août',
             <h2 class="titre-section" id="titre-agenda" data-titre-anime>Les prochains <em>rendez-vous</em></h2>
         </div>
         <p class="section-entete__texte" data-reveal>Du plus proche au plus lointain. Filtrez par envie.</p>
+        <?php // Matthias : bouton pour l'organisateur (et l'admin). Corrigé : le rôle vient de la session ?>
+        <?php if (in_array($utilisateurConnecte['role'] ?? '', ['organisateur', 'admin'], true)): ?>
+            <a class="bouton bouton--secondaire" href="<?= e(url('/evenement/creer')) ?>"> Créer un évènement </a>
+        <?php endif; ?>
     </header>
 
     <?php if (count($tous) === 0): ?>

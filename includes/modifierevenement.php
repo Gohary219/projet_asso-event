@@ -1,4 +1,131 @@
 <?php
+// Page « Modifier un événement »
+// Auteur : David Moupaya
+// Complété par : Enayatullah Gohary
+//
+// Ce qui va  : le formulaire déjà rempli et ses contrôles
+// Complété   : connexion du site, sécurité CSRF, règles RG21, RG28 et RG32, design
+// Son code d'origine est gardé en bas de ce fichier
+//
+// Qui peut modifier : seulement un organisateur ou un admin (règle RG18)
+
+// David : session_start(), require config.php, contrôle du rôle (écrits 2 fois)
+// Complété : OrganisateurController s'en charge et donne
+//            $pdo, $utilisateur et $id_evenement
+
+$organisateur_id = (int) $utilisateur['id'];
+
+// Code de David : l'événement doit exister et appartenir à l'organisateur
+$evenement = evenementparid($pdo, $id_evenement);
+if (!$evenement) {
+    $this->introuvable("Cet événement n'existe pas.");
+}
+// Corrigé : la colonne s'appelle id_utilisateur (et pas organisateur_id)
+if ((int) $evenement['id_utilisateur'] !== $organisateur_id) {
+    ajouterFlash('error', 'Cet événement appartient à un autre organisateur.');
+    $this->rediriger('/mes-evenements');
+}
+
+// Ajouté : un événement annulé, ou déjà passé, ne se modifie plus
+$estPasse = strtotime($evenement['date_debut']) <= time();
+if ($evenement['statut'] === 'annule' || ($evenement['statut'] === 'publie' && $estPasse)) {
+    ajouterFlash('error', 'Cet événement est passé ou annulé : il ne peut plus être modifié.');
+    $this->rediriger('/mes-evenements');
+}
+
+// Code de David : remplit le formulaire avec l'événement
+$lieux = listerLieux($pdo);
+$categories = listerCategories($pdo);
+$erreurs = [];
+
+$dtInitDebut = DateTime::createFromFormat('Y-m-d H:i:s', (string) ($evenement['date_debut'] ?? ''));
+$dtInitFin = DateTime::createFromFormat('Y-m-d H:i:s', (string) ($evenement['date_fin'] ?? ''));
+
+$valeurs = [
+    'titre' => (string) ($evenement['titre'] ?? ''),
+    'description' => (string) ($evenement['description'] ?? ''),
+    'date_debut' => $dtInitDebut ? $dtInitDebut->format('Y-m-d\TH:i') : (string) ($evenement['date_debut'] ?? ''),
+    'date_fin' => $dtInitFin ? $dtInitFin->format('Y-m-d\TH:i') : (string) ($evenement['date_fin'] ?? ''),
+    'prix' => (string) ($evenement['prix'] ?? '0.00'),
+    'nb_places' => (string) ($evenement['nb_places'] ?? '1'),
+    'reserve_majeurs' => !empty($evenement['reserve_majeurs']) ? 1 : 0,
+    'id_lieu' => (int) ($evenement['id_lieu'] ?? 0),
+    'id_categorie' => (int) ($evenement['id_categorie'] ?? 0),
+];
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    // Code de David : lit le formulaire
+    $valeurs['titre'] = trim((string) ($_POST['titre'] ?? ''));
+    $valeurs['description'] = trim((string) ($_POST['description'] ?? ''));
+    $valeurs['date_debut'] = trim((string) ($_POST['date_debut'] ?? ''));
+    $valeurs['date_fin'] = trim((string) ($_POST['date_fin'] ?? ''));
+    $valeurs['prix'] = trim((string) ($_POST['prix'] ?? '0'));
+    $valeurs['nb_places'] = trim((string) ($_POST['nb_places'] ?? '0'));
+    $valeurs['reserve_majeurs'] = isset($_POST['reserve_majeurs']) ? 1 : 0;
+    $valeurs['id_lieu'] = (int) ($_POST['id_lieu'] ?? 0);
+    $valeurs['id_categorie'] = (int) ($_POST['id_categorie'] ?? 0);
+
+    // Code de David : les contrôles, rangés dans espaceorganisateur.php
+    [$erreurs, $dtDebut, $dtFin] = verifierEvenement($pdo, $valeurs);
+
+    // Ajouté : refuse un formulaire envoyé par un autre site (CSRF)
+    if (!$this->csrfValide()) {
+        $erreurs[] = 'Votre session a expiré. Merci de renvoyer le formulaire.';
+    }
+
+    if (empty($erreurs)) {
+        try {
+            // Ajouté : transaction, tout est enregistré ou rien
+            $pdo->beginTransaction();
+            $pdo->prepare('SELECT id_evenement FROM evenement WHERE id_evenement = ? FOR UPDATE')->execute([$id_evenement]);
+
+            // Ajouté : respecte les inscriptions déjà faites (RG28 et RG32)
+            $erreurs = verifierInscriptions($pdo, $id_evenement, $valeurs, $dtDebut);
+
+            if (empty($erreurs)) {
+                modifierEvenement($pdo, $id_evenement, [
+                    'titre' => $valeurs['titre'],
+                    'description' => $valeurs['description'],
+                    'date_debut' => $dtDebut->format('Y-m-d H:i:s'),
+                    'date_fin' => $dtFin->format('Y-m-d H:i:s'),
+                    'prix' => number_format((float) $valeurs['prix'], 2, '.', ''),
+                    'nb_places' => (int) $valeurs['nb_places'],
+                    'reserve_majeurs' => $valeurs['reserve_majeurs'],
+                    'id_lieu' => $valeurs['id_lieu'],
+                    'id_categorie' => $valeurs['id_categorie'],
+                ]);
+
+                // Ajouté : plus de places = les premiers en attente sont confirmés
+                placerListeAttente($pdo, $id_evenement);
+                $pdo->commit();
+
+                ajouterFlash('success', 'L\'événement a été mis à jour.');
+                $this->rediriger('/mes-evenements');
+            }
+            $pdo->rollBack();
+        } catch (PDOException $e) {
+            if ($pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
+            $erreurs[] = 'Erreur lors de la mise à jour (vérifiez le lieu et la catégorie sélectionnés).';
+        }
+    }
+}
+
+// Ajouté : le formulaire, le même pour créer et modifier
+$adresse = "/evenement/$id_evenement/modifier";
+$bouton  = 'Enregistrer les modifications';
+require RACINE . '/app/Views/organisateur/formulaire.php';
+?>
+
+<?php
+// ---------------------------------------------------------------
+// CODE D'ORIGINE DE DAVID : gardé pour montrer son travail
+// return = le site s'arrête ici, la suite ne s'exécute pas
+// ---------------------------------------------------------------
+return;
+?>
+<?php
 if(session_status() !== PHP_SESSION_ACTIVE ) {
 session_start()
  ;}

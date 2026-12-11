@@ -23,6 +23,10 @@ $actif = fn(string $page): string => $page === $pageActive ? ' aria-current="pag
                 <?php if ($utilisateurConnecte !== null): ?>
                     <li><a class="menu__lien" href="<?= e(url('/mes-inscriptions')) ?>"<?= $actif('mes-inscriptions') ?>>Mes inscriptions</a></li>
 
+                    <?php if (in_array($utilisateurConnecte['role'], ['organisateur', 'admin'], true)): ?>
+                        <li><a class="menu__lien" href="<?= e(url('/mes-evenements')) ?>"<?= $actif('mes-evenements') ?>>Mes événements</a></li>
+                    <?php endif; ?>
+
                     <?php if ($utilisateurConnecte['role'] === 'admin'): ?>
                         <li><a class="menu__lien" href="<?= e(url('/bilan')) ?>"<?= $actif('bilan') ?>>Bilan</a></li>
                         <li><a class="menu__lien" href="<?= e(url('/administration')) ?>"<?= $actif('admin') ?>>Administration</a></li>

@@ -1511,3 +1511,22 @@ html:not(.js) .jauge__barre {
         width: calc(100vw - 2rem);
     }
 }
+
+
+/* Espace organisateur */
+.formulaire--large {
+    width: min(100%, 760px);
+    margin-bottom: var(--espace-l);
+}
+
+.champ__saisie--texte {
+    height: auto;
+    padding-top: 2rem;
+    resize: vertical;
+}
+
+.actions {
+    display: flex;
+    align-items: center;
+    gap: 0.9rem;
+}
