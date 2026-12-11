@@ -43,6 +43,7 @@
 - **RG30** – Une annulation ne supprime pas l'inscription : elle passe au statut `annulee`, pour garder l'historique.
 - **RG31** – Les inscriptions à un événement annulé sont annulées *(règle respectée dans les données)*.
 - **RG32** – Un mineur (âge calculé à la date de l'événement) n'est pas inscrit à un événement réservé aux majeurs *(règle respectée dans les données, contrôlée par la requête 9)*.
+- **RG36** – Quand une place confirmée se libère (annulation ou ajout de places), la première personne de la liste d'attente passe automatiquement au statut `confirmee` *(requête 11)*.
 
 ### Suppression
 - **RG33** – La suppression d'un compte supprime ses inscriptions.

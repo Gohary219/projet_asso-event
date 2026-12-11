@@ -54,7 +54,7 @@ if ($inscription === false) {
 $requete = $pdo->prepare("UPDATE s_inscrire SET statut_inscription = 'annulee' WHERE id_utilisateur = ? AND id_evenement = ?");
 $requete->execute([$idUtilisateur, $idEvenement]);
 
-// La place libérée va au premier de la liste d'attente
+// La place libérée va au premier de la liste d'attente (règle RG36, requête 11)
 if ($inscription["statut"] === "confirmee") {
     $requete = $pdo->prepare("
         SELECT id_utilisateur FROM s_inscrire

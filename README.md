@@ -6,7 +6,7 @@ de cohérence.
 
 Le site repose uniquement sur le dossier [bdd/asso-event/](bdd/asso-event/) :
 règles de gestion, modèle de données, script de création, données de test et
-les 10 requêtes de [requetes.sql](bdd/asso-event/requetes.sql).
+les 11 requêtes de [requetes.sql](bdd/asso-event/requetes.sql).
 
 ## Équipe
 
@@ -32,7 +32,8 @@ les 10 requêtes de [requetes.sql](bdd/asso-event/requetes.sql).
    2. `bdd/asso-event/donnees.sql` : insère le jeu de test.
 
    Le fichier `requetes.sql` n'a pas besoin d'être importé. Si vous l'importez, sa
-   requête 10 inscrit l'utilisateur n° 22 à l'événement n° 6.
+   requête 10 inscrit l'utilisateur n° 22 à l'événement n° 6, et sa requête 11 annule
+   l'inscription de l'utilisateur n° 10 à l'événement n° 8.
 3. Vérifier les paramètres de connexion dans [config/config.php](config/config.php).
    Par défaut : `localhost`, utilisateur `root`, mot de passe vide (WampServer).
 4. Ouvrir http://localhost/projet_php/

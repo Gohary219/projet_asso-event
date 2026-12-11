@@ -212,3 +212,47 @@ WHERE e.id_evenement = 6
                     AND d.id_evenement   = e.id_evenement);
 
 COMMIT;
+
+-- ---------------------------------------------------------------------
+-- Requête 11 – Page : Mes inscriptions (utilisateur n° 10, événement n° 8)
+-- Annule une inscription confirmée et donne la place à la première
+-- personne de la liste d'attente (celle de la requête 6) : elle passe
+-- de « liste_attente » à « confirmee » (RG36).
+-- La transaction fait tout ou rien, et le verrou évite qu'une autre
+-- inscription prenne la place en même temps.
+-- ---------------------------------------------------------------------
+START TRANSACTION;
+
+-- 1. Bloquer l'événement le temps du changement
+SELECT id_evenement
+FROM evenement
+WHERE id_evenement = 8
+FOR UPDATE;
+
+-- 2. Annuler l'inscription confirmée, si l'événement n'a pas commencé
+UPDATE s_inscrire
+SET statut_inscription = 'annulee'
+WHERE id_utilisateur = 10
+  AND id_evenement = 8
+  AND statut_inscription = 'confirmee'
+  AND (SELECT e.date_debut FROM evenement AS e WHERE e.id_evenement = 8) > NOW();
+
+-- 3. Compter les places libres de l'événement
+SELECT e.nb_places - COUNT(i.id_utilisateur) INTO @places_libres
+FROM evenement AS e
+LEFT JOIN s_inscrire AS i
+       ON i.id_evenement = e.id_evenement
+      AND i.statut_inscription = 'confirmee'
+WHERE e.id_evenement = 8
+GROUP BY e.id_evenement, e.nb_places;
+
+-- 4. S'il y a une place, confirmer la première personne en attente
+UPDATE s_inscrire
+SET statut_inscription = 'confirmee'
+WHERE id_evenement = 8
+  AND statut_inscription = 'liste_attente'
+  AND @places_libres > 0
+ORDER BY date_inscription ASC, id_utilisateur ASC
+LIMIT 1;
+
+COMMIT;
