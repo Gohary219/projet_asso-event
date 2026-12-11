@@ -1,5 +1,6 @@
 <?php
 // Garde de l'administration + utilitaires (membre 5)
+// Code de Francia Mpemba, complété par Enayatullah Gohary
 
 if (session_status() === PHP_SESSION_NONE) {
     session_start();
@@ -13,7 +14,7 @@ function admin_pdo(): PDO
     return $pdo;
 }
 
-// À ADAPTER : clé de session qui contient l'id de l'utilisateur connecté
+// id de l'utilisateur connecté
 function admin_id_connecte(): ?int
 {
     return isset($_SESSION['id_utilisateur']) ? (int) $_SESSION['id_utilisateur'] : null;
@@ -26,29 +27,26 @@ function admin_e($valeur): string
 
 function admin_rediriger(string $url)
 {
-    header('Location: ' . $url);
+    header('Location: ' . url($url)); // Complété : url() donne l'adresse du site
     exit;
 }
 
 function admin_erreur(int $code)
 {
-    http_response_code($code);
-    require __DIR__ . '/entet.php';
-    echo '<main class="container"><h1>' . $code . ' – '
-        . ($code === 404 ? 'Page introuvable' : 'Accès interdit') . '</h1>';
-    echo $code === 404
-        ? '<p>La ressource demandée n\'existe pas.</p>'
-        : '<p>Cet espace est réservé aux administrateurs.</p>';
-    echo '</main>';
-    require __DIR__ . '/pied.php';
-    exit;
+    // Complété : la page 404 du site, ou un message et retour à l'accueil
+    if ($code === 404) {
+        (new App\Controllers\ErreurController())->pageIntrouvable();
+        exit;
+    }
+    App\Core\Session::flash('erreur', 'Cet espace est réservé aux administrateurs.');
+    admin_rediriger('/');
 }
 
 function exiger_admin(): void
 {
     $id = admin_id_connecte();
     if ($id === null) {
-        admin_rediriger('../connexion.php'); // À ADAPTER : page de connexion
+        admin_rediriger('/connexion'); // Corrigé : page de connexion du site
     }
     $st = admin_pdo()->prepare('SELECT role FROM utilisateur WHERE id_utilisateur = :id');
     $st->execute([':id' => $id]);
@@ -65,17 +63,27 @@ function admin_flash(string $type, string $message): void
 function admin_afficher_flash(): void
 {
     foreach ($_SESSION['admin_flash'] ?? [] as $f) {
-        echo '<div class="flash flash-' . admin_e($f['type']) . '">' . admin_e($f['message']) . '</div>';
+        App\Core\Session::flash($f['type'], $f['message']); // Complété : notification du site
     }
     unset($_SESSION['admin_flash']);
 }
 
 function admin_menu(): void
 {
-    echo '<nav class="admin-menu">'
-        . '<a href="bilan.php">Bilan</a> · <a href="controle.php">Contrôle</a> · '
-        . '<a href="lieux.php">Lieux</a> · <a href="categories.php">Catégories</a> · '
-        . '<a href="utilisateurs.php">Utilisateurs</a></nav>';
+    // Corrigé : les adresses du site. Ajouté : l'onglet de la page ouverte est en bleu
+    $page = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
+    $lien = fn($adresse, $nom) => '<a class="filtre" href="' . admin_e(url($adresse)) . '" aria-pressed="'
+        . ($page === url($adresse) ? 'true' : 'false') . '">' . $nom . '</a>';
+    echo '<nav class="filtres admin-menu" aria-label="Menu administration">'
+        . $lien('/bilan', 'Bilan') . $lien('/administration', 'Contrôle')
+        . $lien('/administration/lieux', 'Lieux') . $lien('/administration/categories', 'Catégories')
+        . $lien('/administration/utilisateurs', 'Utilisateurs') . '</nav>';
+}
+
+// Ajouté : le champ caché qui protège les formulaires (CSRF)
+function admin_csrf(): string
+{
+    return '<input type="hidden" name="csrf" value="' . admin_e(App\Core\Csrf::jeton()) . '">';
 }
 
 function admin_argent($montant): string

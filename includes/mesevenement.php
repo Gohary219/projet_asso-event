@@ -1,67 +1,50 @@
-<?php 
-if(session_status() !== PHP_SESSION_ACTIVE ) {
-session_start()
- ;}
-
-require_once __DIR__ . '/config.php';
-require_once __DIR__ . '/espaceorganisateur.php';
-$utilisateur = $_SESSION['utilisateur'] ?? null;
-if(!$utilisateur || $utilisateur['role'] ?? null !== 'organisateur'){
-    http_response_code(403);
-    echo '<h1>403 - accès interdit</h1>'; 
-    exit;
-    } 
-$organisateurid = (int) $utilisateur['id']; ?>
-<?php $flashes = consommerFlash(); ?>
-<?php if (!empty($flashes)): ?>
-    <div class="messages-flash">
-        <?php foreach ($flashes as $flash): ?>
-            <p class="flash-<?= htmlspecialchars($flash['type'], ENT_QUOTES, 'UTF-8') ?>">
-                <?= htmlspecialchars($flash['message'], ENT_QUOTES, 'UTF-8') ?>
-            </p>
-        <?php endforeach; ?>
-    </div>
-<?php endif; ?>
 <?php
+// Page « Mes événements »
+// Code de David Moupaya, complété par Enayatullah Gohary
+// Réservé à l'organisateur et à l'administrateur (règle RG18)
+// Corrigé : le contrôle d'accès était écrit 2 fois, il n'y est plus qu'une fois
 if (session_status() !== PHP_SESSION_ACTIVE) {
     session_start();
 }
 
-require_once __DIR__ . '/config.php';
+require_once __DIR__ . '/bdd.php'; // Ajouté : la connexion $pdo
 require_once __DIR__ . '/espaceorganisateur.php';
 
 $utilisateur = $_SESSION['utilisateur'] ?? null;
 
-if (!$utilisateur || ($utilisateur['role'] ?? '') !== 'organisateur') {
+// Ajouté : l'administrateur
+if (!$utilisateur || !in_array($utilisateur['role'] ?? '', ['organisateur', 'admin'], true)) {
     http_response_code(403);
     echo '<h1>403 - Accès interdit</h1>';
     exit;
 }
 
-$organisateur_id = (int) $utilisateur['id_utilisateur'];
+$organisateur_id = (int) $utilisateur['id']; // Corrigé : id, dans la session du site
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    // Ajouté : refuse un formulaire envoyé par un autre site (CSRF)
+    if (!$this->csrfValide()) {
+        ajouterFlash('error', 'Votre session a expiré. Merci de réessayer.');
+        $this->rediriger('/mes-evenements');
+    }
+
     $action = $_POST['action'] ?? '';
     $id_evenement = filter_input(INPUT_POST, 'id_evenement', FILTER_VALIDATE_INT) ?: 0;
 
     if ($id_evenement <= 0) {
-        http_response_code(404);
-        echo '<h1>404 - Événement introuvable</h1>';
-        exit;
+        $this->introuvable('Événement introuvable.'); // Complété : page 404 du site
     }
 
     $evenement = evenementparid($pdo, $id_evenement);
 
     if (!$evenement) {
-        http_response_code(404);
-        echo '<h1>404 - Événement introuvable</h1>';
-        exit;
+        $this->introuvable('Événement introuvable.'); // Complété : page 404 du site
     }
 
     if ((int) $evenement['id_utilisateur'] !== $organisateur_id) {
-        http_response_code(403);
-        echo '<h1>403 - Accès interdit</h1>';
-        exit;
+        // Complété : message et retour à la liste
+        ajouterFlash('error', 'Cet événement appartient à un autre organisateur.');
+        $this->rediriger('/mes-evenements');
     }
 
     if ($action === 'publier') {
@@ -71,7 +54,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             ajouterFlash('error', 'Impossible de publier l\'événement.');
         }
     } elseif ($action === 'annuler') {
-        if (annulerEvenementEtInscriptions($pdo, $id_evenement)) {
+        // Ajouté : seulement un événement publié qui n'a pas commencé
+        $peutAnnuler = $evenement['statut'] === 'publie' && strtotime($evenement['date_debut']) > time();
+        if ($peutAnnuler && annulerEvenementEtInscriptions($pdo, $id_evenement)) {
             ajouterFlash('success', 'L\'événement et ses inscriptions ont été annulés.');
         } else {
             ajouterFlash('error', 'Impossible d\'annuler l\'événement.');
@@ -88,88 +73,103 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         ajouterFlash('error', 'Action non reconnue.');
     }
 
-    header('Location: mes-evenements.php');
+    header('Location: ' . url('/mes-evenements')); // Corrigé : adresse du site
     exit;
 }
 
 $evenements = listerEvenementsOrganisateur($pdo, $organisateur_id);
 $flashes = consommerFlash();
-?>
-<!DOCTYPE html>
-<html lang="fr">
-<head>
-    <meta charset="UTF-8">
-    <title>Mes événements - Asso'Event</title>
-</head>
-<body>
-    <h1>Mes événements</h1>
-    <p><a href="creer-evenement.php">Créer un événement</a></p>
 
+// Ajouté : couleur et nom de chaque statut
+$badges = ['brouillon' => 'badge--attente', 'publie' => 'badge--succes', 'annule' => 'badge--danger'];
+$noms = ['brouillon' => 'Brouillon', 'publie' => 'Publié', 'annule' => 'Annulé'];
+?>
+<?php // Ajouté : le design du site (classes CSS), et e() qui protège les textes affichés ?>
+<section class="conteneur page-entete">
+    <p class="surtitre" data-reveal>Espace organisateur</p>
+    <h1 class="titre-page" data-titre-anime>Mes <em>événements</em></h1>
+    <p data-reveal><a class="bouton bouton--principal" href="<?= e(url('/evenement/creer')) ?>">Créer un événement</a></p>
+</section>
+
+<div class="conteneur">
+
+    <?php // Complété : les messages s'affichent dans les notifications du site ?>
     <?php if (!empty($flashes)): ?>
-        <div class="messages-flash">
             <?php foreach ($flashes as $flash): ?>
-                <p class="flash-<?= $flash['type'] ?>">
-                    <?= $flash['message'] ?>
-                </p>
+                    <?php App\Core\Session::flash($flash['type'] === 'success' ? 'succes' : 'erreur', $flash['message']); ?>
             <?php endforeach; ?>
-        </div>
     <?php endif; ?>
 
     <?php if (empty($evenements)): ?>
-        <p>Vous n'avez créé aucun événement pour le moment.</p>
+        <div class="vide">
+            <span class="vide__icone"><?= icone('calendrier') ?></span>
+            <h2>Vous n'avez créé aucun événement pour le moment.</h2>
+        </div>
     <?php else: ?>
-        <table border="1" cellpadding="6">
+        <section class="panneau" data-reveal><div class="tableau-conteneur">
+        <table class="tableau">
             <thead>
                 <tr>
                     <th>Titre</th>
                     <th>Début</th>
-                    <th>Fin</th>
                     <th>Statut</th>
-                    <th>Confirmés</th>
-                    <th>En attente</th>
+                    <th class="nombre">Confirmés</th>
+                    <th class="nombre">En attente</th>
                     <th>Actions</th>
                 </tr>
             </thead>
             <tbody>
                 <?php foreach ($evenements as $evt): ?>
                     <?php $statut = $evt['statut'] ?? ''; ?>
+                    <?php $estPasse = strtotime($evt['date_debut']) <= time(); // Ajouté ?>
                     <tr>
-                        <td><?= $evt['titre'] ?? '' ?></td>
-                        <td><?= $evt['date_debut'] ?? '' ?></td>
-                        <td><?= $evt['date_fin'] ?? '' ?></td>
-                        <td><?= $statut ?></td>
-                        <td><?= (int) ($evt['nb_confirmes'] ?? 0) ?></td>
-                        <td><?= (int) ($evt['nb_attente'] ?? 0) ?></td>
+                        <td><strong><?= e($evt['titre'] ?? '') ?></strong></td>
+                        <td><?= e(format_date_courte($evt['date_debut'])) ?></td>
+                        <td><span class="badge <?= e($badges[$statut] ?? '') ?>"><?= e($noms[$statut] ?? $statut) ?></span></td>
+                        <td class="nombre"><?= (int) ($evt['nb_confirmes'] ?? 0) ?></td>
+                        <td class="nombre"><?= (int) ($evt['nb_attente'] ?? 0) ?></td>
                         <td>
-                            <a href="modifier-evenement.php?id=<?= (int) $evt['id_evenement'] ?>">Modifier</a>
-                            <a href="inscrits.php?id=<?= (int) $evt['id_evenement'] ?>">Liste des inscrits</a>
+                            <div class="actions">
+                            <?php // Corrigé : un événement passé ou annulé ne se modifie plus ?>
+                            <?php if ($statut === 'brouillon' || ($statut === 'publie' && !$estPasse)): ?>
+                            <a class="lien-souligne" href="<?= e(url('/evenement/' . (int) $evt['id_evenement'] . '/modifier')) ?>">Modifier</a>
+                            <?php endif; ?>
+                            <a class="lien-souligne" href="<?= e(url('/evenement/' . (int) $evt['id_evenement'] . '/inscrits')) ?>">Inscrits</a>
 
                             <?php if ($statut === 'brouillon'): ?>
-                                <form method="post" action="mes-evenements.php" style="display:inline;">
+                                <form method="post" action="<?= e(url('/mes-evenements')) ?>"
+                                      onsubmit="return confirm('Publier cet événement ?')">
+                                    <input type="hidden" name="csrf" value="<?= e(App\Core\Csrf::jeton()) ?>">
                                     <input type="hidden" name="id_evenement" value="<?= (int) $evt['id_evenement'] ?>">
                                     <input type="hidden" name="action" value="publier">
-                                    <button type="submit">Publier</button>
+                                    <button type="submit" class="bouton bouton--secondaire bouton--petit">Publier</button>
                                 </form>
 
-                                <form method="post" action="mes-evenements.php" style="display:inline;">
+                                <form method="post" action="<?= e(url('/mes-evenements')) ?>"
+                                      onsubmit="return confirm('Supprimer cet événement ?')">
+                                    <input type="hidden" name="csrf" value="<?= e(App\Core\Csrf::jeton()) ?>">
                                     <input type="hidden" name="id_evenement" value="<?= (int) $evt['id_evenement'] ?>">
                                     <input type="hidden" name="action" value="supprimer">
-                                    <button type="submit">Supprimer</button>
+                                    <button type="submit" class="bouton bouton--secondaire bouton--petit">Supprimer</button>
                                 </form>
                             <?php endif; ?>
 
-                            <?php if ($statut !== 'annule'): ?>
-                                <form method="post" action="mes-evenements.php" style="display:inline;">
+                            <?php // Corrigé : Annuler seulement si l'événement est publié et à venir ?>
+                            <?php if ($statut === 'publie' && !$estPasse): ?>
+                                <form method="post" action="<?= e(url('/mes-evenements')) ?>"
+                                      onsubmit="return confirm('Annuler cet événement ?')">
+                                    <input type="hidden" name="csrf" value="<?= e(App\Core\Csrf::jeton()) ?>">
                                     <input type="hidden" name="id_evenement" value="<?= (int) $evt['id_evenement'] ?>">
                                     <input type="hidden" name="action" value="annuler">
-                                    <button type="submit">Annuler</button>
+                                    <button type="submit" class="bouton bouton--secondaire bouton--petit">Annuler</button>
                                 </form>
                             <?php endif; ?>
+                            </div>
                         </td>
                     </tr>
                 <?php endforeach; ?>
             </tbody>
         </table>
+        </div></section>
     <?php endif; ?>
-</body>
-</html>
+</div>

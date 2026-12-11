@@ -1,4 +1,7 @@
 <?php
+// Page « Lieux » : ajouter, modifier, supprimer
+// Code de Francia Mpemba, complété par Enayatullah Gohary
+// Ajouté : le jeton CSRF des formulaires est vérifié dans AdminController
 require_once __DIR__ . '/admin_garde.php';
 require_once __DIR__ . '/admin_repo.php';
 exiger_admin();
@@ -33,7 +36,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 admin_flash('erreur', 'Ce lieu est utilisé par un événement : suppression impossible.');
             }
         }
-        admin_rediriger('lieux.php');
+        admin_rediriger('/administration/lieux'); // Corrigé : adresse du site
     }
 
     // Ajout ou modification
@@ -57,7 +60,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 admin_lieu_modifier($id, $valeurs);
                 admin_flash('succes', 'Le lieu a été modifié.');
             }
-            admin_rediriger('lieux.php');
+            admin_rediriger('/administration/lieux');
         } catch (PDOException $ex) {
             $erreurs['general'] = 'Enregistrement impossible, vérifiez les valeurs saisies.';
         }
@@ -67,53 +70,68 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 $lieux = admin_lieux_liste();
 $titre = 'Lieux';
-require __DIR__ . '/entet.php';
+// Complété : entet.php et pied.php sont ajoutés par le site sur toutes les pages
 ?>
-<main class="container">
-    <h1>Lieux</h1>
+<?php // Ajouté : le design du site (classes CSS) ?>
+<section class="conteneur page-entete">
+    <p class="surtitre">Administration</p>
+    <h1 class="titre-page">Les <em>lieux</em></h1>
+</section>
+
+<div class="conteneur">
     <?php admin_afficher_flash(); admin_menu(); ?>
 
-    <table>
-        <thead><tr><th>Nom</th><th>Adresse</th><th>Ville</th><th>Capacité</th><th>Événements</th><th>Actions</th></tr></thead>
+    <section class="panneau"><div class="tableau-conteneur">
+    <table class="tableau">
+        <thead><tr><th>Nom</th><th>Adresse</th><th>Ville</th><th class="nombre">Capacité</th><th class="nombre">Événements</th><th>Actions</th></tr></thead>
         <tbody>
         <?php foreach ($lieux as $l): ?>
             <tr>
-                <td><?= admin_e($l['nom']) ?></td>
+                <td><strong><?= admin_e($l['nom']) ?></strong></td>
                 <td><?= admin_e($l['adresse']) ?></td>
                 <td><?= admin_e($l['ville']) ?></td>
-                <td><?= (int) $l['capacite'] ?></td>
-                <td><?= (int) $l['nb_evenements'] ?></td>
+                <td class="nombre"><?= (int) $l['capacite'] ?></td>
+                <td class="nombre"><?= (int) $l['nb_evenements'] ?></td>
                 <td>
-                    <a href="lieux.php?modifier=<?= (int) $l['id_lieu'] ?>">Modifier</a>
-                    <form method="post" action="lieux.php" style="display:inline"
+                    <div class="actions">
+                    <a class="lien-souligne" href="<?= admin_e(url('/administration/lieux?modifier=' . (int) $l['id_lieu'] . '#formulaire')) ?>">Modifier</a>
+                    <form method="post" action="<?= admin_e(url('/administration/lieux')) ?>"
                           onsubmit="return confirm('Supprimer ce lieu ?');">
+                        <?= admin_csrf() // Ajouté : protège le formulaire ?>
                         <input type="hidden" name="action" value="supprimer">
                         <input type="hidden" name="id" value="<?= (int) $l['id_lieu'] ?>">
-                        <button type="submit">Supprimer</button>
+                        <button type="submit" class="bouton bouton--secondaire bouton--petit">Supprimer</button>
                     </form>
+                    </div>
                 </td>
             </tr>
         <?php endforeach; ?>
         </tbody>
     </table>
+    </div></section>
 
-    <h2><?= $idModif !== null ? 'Modifier le lieu' : 'Ajouter un lieu' ?></h2>
-    <?php if (isset($erreurs['general'])): ?><p class="erreur"><?= admin_e($erreurs['general']) ?></p><?php endif; ?>
-    <form method="post" action="lieux.php<?= $idModif !== null ? '?modifier=' . (int) $idModif : '' ?>">
+    <form id="formulaire" class="formulaire formulaire--large" method="post" action="<?= admin_e(url('/administration/lieux')) ?><?= $idModif !== null ? '?modifier=' . (int) $idModif : '' ?>">
+    <h2 class="formulaire__titre"><?= $idModif !== null ? 'Modifier le lieu' : 'Ajouter un lieu' ?></h2>
+        <?php // Complété : toutes les erreurs dans un encadré rouge ?>
+        <?php if ($erreurs): ?>
+            <div class="alerte alerte--erreur" role="alert">
+                <?= icone('alerte') ?>
+                <ul><?php foreach ($erreurs as $erreur): ?><li><?= admin_e($erreur) ?></li><?php endforeach; ?></ul>
+            </div>
+        <?php endif; ?>
+        <?= admin_csrf() ?>
         <input type="hidden" name="action" value="<?= $idModif !== null ? 'modifier' : 'ajouter' ?>">
         <?php if ($idModif !== null): ?><input type="hidden" name="id" value="<?= (int) $idModif ?>"><?php endif; ?>
 
         <?php foreach (['nom' => 'Nom', 'adresse' => 'Adresse', 'ville' => 'Ville', 'capacite' => 'Capacité'] as $champ => $libelle): ?>
-            <p>
-                <label for="<?= $champ ?>"><?= $libelle ?></label><br>
-                <input id="<?= $champ ?>" name="<?= $champ ?>" type="<?= $champ === 'capacite' ? 'number' : 'text' ?>"
+            <div class="champ">
+                <input class="champ__saisie" placeholder=" " required id="<?= $champ ?>" name="<?= $champ ?>" type="<?= $champ === 'capacite' ? 'number' : 'text' ?>"
                        value="<?= admin_e($valeurs[$champ]) ?>">
-                <?php if (isset($erreurs[$champ])): ?><br><span class="erreur"><?= admin_e($erreurs[$champ]) ?></span><?php endif; ?>
-            </p>
+                <label class="champ__label" for="<?= $champ ?>"><?= $libelle ?></label>
+            </div>
         <?php endforeach; ?>
 
-        <button type="submit"><?= $idModif !== null ? 'Enregistrer' : 'Ajouter' ?></button>
-        <?php if ($idModif !== null): ?><a href="lieux.php">Annuler</a><?php endif; ?>
+        <button type="submit" class="bouton bouton--principal"><?= $idModif !== null ? 'Enregistrer' : 'Ajouter' ?></button>
+        <?php if ($idModif !== null): ?><a class="lien-souligne" href="<?= admin_e(url('/administration/lieux')) ?>">Annuler</a><?php endif; ?>
     </form>
-</main>
-<?php require __DIR__ . '/pied.php'; ?>
+</div>

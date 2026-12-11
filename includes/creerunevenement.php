@@ -1,38 +1,19 @@
-<?php 
-if(session_status() !== PHP_SESSION_ACTIVE ) {
-session_start()
- ;}
-
-require_once __DIR__ . 'config.php';
-require_once __DIR__ . 'espace organisateur.php';
-$utilisateur = $_SESSION['utilisateur'] ?? null;
-if(!$utilisateur || $utilisateur['role'] ?? null !== 'organisateur'){
-    http_response_code(403);
-    echo '<h1>403 - accès interdit</h1>'; 
-    exit;
-    } 
-$organisateurid = (int) $utilisateur['id']; ?>
-<?php $flashes = consommerFlash(); ?>
-<?php if (!empty($flashes)): ?>
-    <div class="messages-flash">
-        <?php foreach ($flashes as $flash): ?>
-            <p class="flash-<?= htmlspecialchars($flash['type'], ENT_QUOTES, 'UTF-8') ?>">
-                <?= htmlspecialchars($flash['message'], ENT_QUOTES, 'UTF-8') ?>
-            </p>
-        <?php endforeach; ?>
-    </div>
-<?php endif; ?>
 <?php
+// Page « Créer un événement »
+// Code de David Moupaya, complété par Enayatullah Gohary
+// Réservé à l'organisateur et à l'administrateur (règle RG18)
+// Corrigé : le contrôle d'accès était écrit 2 fois, il n'y est plus qu'une fois
 if (session_status() !== PHP_SESSION_ACTIVE) {
     session_start();
 }
 
-require_once __DIR__ . '/config.php';
+require_once __DIR__ . '/bdd.php'; // Ajouté : la connexion $pdo
 require_once __DIR__ . '/espaceorganisateur.php';
 
 $utilisateur = $_SESSION['utilisateur'] ?? null;
 
-if (!$utilisateur || ($utilisateur['role'] ?? '') !== 'organisateur') {
+// Ajouté : l'administrateur
+if (!$utilisateur || !in_array($utilisateur['role'] ?? '', ['organisateur', 'admin'], true)) {
     http_response_code(403);
     echo '<h1>403 - Accès interdit</h1>';
     exit;
@@ -83,6 +64,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $erreurs[] = 'Les dates de début et de fin sont invalides.';
     } elseif ($dtFin <= $dtDebut) {
         $erreurs[] = 'La date de fin doit être strictement supérieure à la date de début.';
+    } elseif ($dtDebut <= new DateTime()) { // Ajouté : pas d'événement dans le passé
+        $erreurs[] = 'La date de début doit être dans le futur.';
     }
 
     if (!is_numeric($valeurs['prix']) || (float) $valeurs['prix'] < 0 || (float) $valeurs['prix'] > 9999.99) {
@@ -93,12 +76,21 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $erreurs[] = 'Le nombre de places doit être au moins égal à 1.';
     }
 
-    if ($valeurs['id_lieu'] <= 0) {
+    $capacites = array_column($lieux, 'capacite', 'id_lieu'); // Ajouté : la capacité de chaque lieu
+    if (!isset($capacites[$valeurs['id_lieu']])) { // Complété : le lieu doit exister
         $erreurs[] = 'Veuillez sélectionner un lieu valide.';
+    // Ajouté : règle RG21, pas plus de places que la capacité du lieu
+    } elseif ((int) $valeurs['nb_places'] > $capacites[$valeurs['id_lieu']]) {
+        $erreurs[] = 'Ce lieu accueille ' . $capacites[$valeurs['id_lieu']] . ' personnes maximum.';
     }
 
     if ($valeurs['id_categorie'] <= 0) {
         $erreurs[] = 'Veuillez sélectionner une catégorie valide.';
+    }
+
+    // Ajouté : refuse un formulaire envoyé par un autre site (CSRF)
+    if (!$this->csrfValide()) {
+        $erreurs[] = 'Votre session a expiré. Merci de renvoyer le formulaire.';
     }
 
     if (empty($erreurs)) {
@@ -117,7 +109,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             ]);
 
             ajouterFlash('success', 'L\'événement a été créé en brouillon.');
-            header('Location: mes-evenements.php');
+            header('Location: ' . url('/mes-evenements')); // Corrigé : adresse du site
             exit;
         } catch (PDOException $e) {
             $erreurs[] = 'Erreur lors de l\'enregistrement (vérifiez le lieu et la catégorie sélectionnés).';
@@ -125,79 +117,85 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 ?>
-<!DOCTYPE html>
-<html lang="fr">
-<head>
-    <meta charset="UTF-8">
-    <title>Créer un événement - Asso'Event</title>
-</head>
-<body>
-    <h1>Créer un événement (brouillon)</h1>
-    <p><a href="mes-evenements.php">Retour à mes événements</a></p>
+<?php // Ajouté : le design du site (classes CSS), et e() qui protège les textes affichés ?>
+<section class="conteneur page-entete">
+    <a class="retour retour--sombre" href="<?= e(url('/mes-evenements')) ?>"><?= icone('fleche-gauche') ?> Retour à mes événements</a>
+    <p class="surtitre">Espace organisateur</p>
+    <h1 class="titre-page">Créer un événement</h1>
+</section>
 
+<div class="conteneur">
+    <form class="formulaire formulaire--large" method="post" action="<?= e(url('/evenement/creer')) ?>">
     <?php if (!empty($erreurs)): ?>
-        <div class="erreurs">
+        <div class="alerte alerte--erreur" role="alert">
+            <?= icone('alerte') ?>
             <ul>
                 <?php foreach ($erreurs as $erreur): ?>
-                    <li><?= $erreur ?></li>
+                    <li><?= e($erreur) ?></li>
                 <?php endforeach; ?>
             </ul>
         </div>
     <?php endif; ?>
 
-    <form method="post" action="creer-evenement.php">
-        <div>
-            <label for="titre">Titre :</label>
-            <input type="text" id="titre" name="titre" maxlength="150" required value="<?= $valeurs['titre'] ?>">
+        <input type="hidden" name="csrf" value="<?= e(App\Core\Csrf::jeton()) ?>">
+        <div class="champ champ--fixe">
+            <input class="champ__saisie" type="text" id="titre" name="titre" maxlength="150" required value="<?= e($valeurs['titre']) ?>">
+            <label class="champ__label" for="titre">Titre</label>
         </div>
 
-        <div>
-            <label for="description">Description :</label>
-            <textarea id="description" name="description" rows="4" required><?= $valeurs['description'] ?></textarea>
+        <div class="champ champ--fixe">
+            <textarea class="champ__saisie champ__saisie--texte" id="description" name="description" rows="4" required><?= e($valeurs['description']) ?></textarea>
+            <label class="champ__label" for="description">Description</label>
         </div>
 
-        <div>
-            <label for="date_debut">Date et heure de début :</label>
-            <input type="datetime-local" id="date_debut" name="date_debut" required value="<?= $valeurs['date_debut'] ?>">
+        <div class="champs-duo">
+        <div class="champ champ--fixe">
+            <input class="champ__saisie" type="datetime-local" id="date_debut" name="date_debut" required value="<?= e($valeurs['date_debut']) ?>">
+            <label class="champ__label" for="date_debut">Date et heure de début</label>
         </div>
 
-        <div>
-            <label for="date_fin">Date et heure de fin :</label>
-            <input type="datetime-local" id="date_fin" name="date_fin" required value="<?= $valeurs['date_fin'] ?>">
+        <div class="champ champ--fixe">
+            <input class="champ__saisie" type="datetime-local" id="date_fin" name="date_fin" required value="<?= e($valeurs['date_fin']) ?>">
+            <label class="champ__label" for="date_fin">Date et heure de fin</label>
+        </div>
         </div>
 
-        <div>
-            <label for="prix">Prix (€) :</label>
-            <input type="number" id="prix" name="prix" step="0.01" min="0" max="9999.99" required value="<?= $valeurs['prix'] ?>">
+        <div class="champs-duo">
+        <div class="champ champ--fixe">
+            <input class="champ__saisie" type="number" id="prix" name="prix" step="0.01" min="0" max="9999.99" required value="<?= e($valeurs['prix']) ?>">
+            <label class="champ__label" for="prix">Prix (€)</label>
         </div>
 
-        <div>
-            <label for="nb_places">Nombre de places :</label>
-            <input type="number" id="nb_places" name="nb_places" min="1" required value="<?= $valeurs['nb_places'] ?>">
+        <div class="champ champ--fixe">
+            <input class="champ__saisie" type="number" id="nb_places" name="nb_places" min="1" required value="<?= e($valeurs['nb_places']) ?>">
+            <label class="champ__label" for="nb_places">Nombre de places</label>
+        </div>
         </div>
 
-        <div>
-            <label for="id_lieu">Lieu :</label>
-            <select id="id_lieu" name="id_lieu" required>
+        <div class="champs-duo">
+        <div class="champ champ--fixe">
+            <select class="champ__saisie" id="id_lieu" name="id_lieu" required>
                 <option value="">-- Choisir un lieu --</option>
                 <?php foreach ($lieux as $lieu): ?>
                     <option value="<?= (int) $lieu['id_lieu'] ?>" <?= $valeurs['id_lieu'] === (int) $lieu['id_lieu'] ? 'selected' : '' ?>>
-                        <?= $lieu['nom_lieu'] ?> (<?= $lieu['ville'] ?> - cap. <?= (int) $lieu['capacite'] ?>)
+                        <?= e($lieu['nom_lieu']) ?> (<?= e($lieu['ville']) ?> - cap. <?= (int) $lieu['capacite'] ?>)
                     </option>
                 <?php endforeach; ?>
             </select>
+            <label class="champ__label" for="id_lieu">Lieu</label>
         </div>
 
-        <div>
-            <label for="id_categorie">Catégorie :</label>
-            <select id="id_categorie" name="id_categorie" required>
+        <div class="champ champ--fixe">
+            <select class="champ__saisie" id="id_categorie" name="id_categorie" required>
                 <option value="">-- Choisir une catégorie --</option>
                 <?php foreach ($categories as $categorie): ?>
                     <option value="<?= (int) $categorie['id_categorie'] ?>" <?= $valeurs['id_categorie'] === (int) $categorie['id_categorie'] ? 'selected' : '' ?>>
-                        <?= $categorie['nom_categorie'] ?>
+                        <?= e($categorie['nom_categorie']) ?>
                     </option>
                 <?php endforeach; ?>
             </select>
+            <label class="champ__label" for="id_categorie">Catégorie</label>
+        </div>
         </div>
 
         <div>
@@ -207,7 +205,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             </label>
         </div>
 
-        <button type="submit">Enregistrer en brouillon</button>
+        <button type="submit" class="bouton bouton--principal bouton--large">Enregistrer en brouillon</button>
     </form>
-</body>
-</html>
+</div>

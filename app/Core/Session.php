@@ -17,6 +17,13 @@ final class Session
             ]);
             session_start();
         }
+
+        // Les fichiers d'Ethan, Matthias et Francia lisent ces noms dans la session
+        foreach (['id' => 'id_utilisateur', 'email' => 'email', 'prenom' => 'prenom', 'role' => 'role'] as $cle => $nom) {
+            if (isset($_SESSION['utilisateur'][$cle])) {
+                $_SESSION[$nom] = $_SESSION['utilisateur'][$cle];
+            }
+        }
     }
 
     public static function utilisateur(): ?array
@@ -53,6 +60,12 @@ final class Session
     {
         $messages = $_SESSION['messages'] ?? [];
         unset($_SESSION['messages']);
+
+        // Messages du code d'Ethan : $_SESSION['flash']
+        if (isset($_SESSION['flash'])) {
+            $messages[] = ['type' => $_SESSION['flash_type'] ?? 'info', 'texte' => $_SESSION['flash']];
+            unset($_SESSION['flash'], $_SESSION['flash_type']);
+        }
         return $messages;
     }
 }

@@ -154,7 +154,7 @@ projet_php/
 │   ├── Controllers/              Agenda, Evenement, Inscription, Compte, Admin, Assistant, Erreur
 │   └── Views/
 │       ├── layout.php            Structure commune de toutes les pages
-│       ├── partials/             En-tête, pied de page, notifications, assistant
+│       ├── partials/             Notifications, assistant
 │       ├── emails/               Modèles des emails envoyés
 │       ├── agenda/  evenement/  inscription/  compte/  admin/  erreurs/
 ├── public/                       Seul dossier accessible depuis le navigateur
@@ -242,6 +242,6 @@ le site (`AssistantController`).
   `annuler-inscription.php`, `inscription-utilisateur.php`).
 - **David** : espace organisateur, pour créer, modifier, publier ou annuler un événement
   (dossier `includes/`). Réservé aux organisateurs et aux admins (RG18).
-- **Francia** : administration (bilan, contrôle, lieux, catégories, utilisateurs), dossier `includes/`.
+- **Francia** : administration (bilan, contrôle, lieux, catégories, utilisateurs), menu et pied de page, dossier `includes/`.
 
-Leur code d'origine est gardé dans leurs fichiers, en bas ou en commentaire.
+Le site utilise directement leur code. Ce qui a été ajouté ou corrigé est indiqué en commentaire.

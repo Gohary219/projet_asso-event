@@ -1,4 +1,7 @@
 <?php
+// Page « Utilisateurs » : changer le rôle d'une personne
+// Code de Francia Mpemba, complété par Enayatullah Gohary
+// Ajouté : le jeton CSRF des formulaires est vérifié dans AdminController
 require_once __DIR__ . '/admin_garde.php';
 require_once __DIR__ . '/admin_repo.php';
 exiger_admin();
@@ -20,38 +23,59 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         admin_utilisateur_changer_role($id, $role);
         admin_flash('succes', 'Le rôle de ' . $u['prenom'] . ' ' . $u['nom'] . ' a été modifié.');
     }
-    admin_rediriger('utilisateurs.php');
+    admin_rediriger('/administration/utilisateurs'); // Corrigé : adresse du site
 }
 
 $utilisateurs = admin_utilisateurs_liste();
 $titre = 'Utilisateurs';
-require __DIR__ . '/entet.php';
+// Ajouté : le nom complet des rôles
+$nomsRoles = ['membre' => 'Membre', 'organisateur' => 'Organisateur', 'admin' => 'Administrateur'];
+// Complété : entet.php et pied.php sont ajoutés par le site sur toutes les pages
 ?>
-<main class="container">
-    <h1>Utilisateurs</h1>
+<?php // Ajouté : le design du site (classes CSS) ?>
+<section class="conteneur page-entete">
+    <p class="surtitre">Administration</p>
+    <h1 class="titre-page">Les <em>utilisateurs</em></h1>
+</section>
+
+<div class="conteneur">
     <?php admin_afficher_flash(); admin_menu(); ?>
-    <table>
-        <thead><tr><th>Nom</th><th>Email</th><th>Événements</th><th>Rôle</th></tr></thead>
+    <section class="panneau">
+    <div class="panneau__entete">
+        <h2 class="panneau__titre">Tous les comptes <span class="pastille"><?= count($utilisateurs) ?></span></h2>
+        <?php // Ajouté : la recherche ?>
+        <label class="recherche">
+            <?= icone('recherche') ?>
+            <span class="sr-only">Rechercher une personne</span>
+            <input type="search" placeholder="Rechercher un nom, un email…" data-recherche="#table-utilisateurs">
+        </label>
+    </div>
+    <div class="tableau-conteneur">
+    <table class="tableau" id="table-utilisateurs">
+        <thead><tr><th>Nom</th><th>Email</th><th class="nombre">Événements</th><th>Rôle</th></tr></thead>
         <tbody>
         <?php foreach ($utilisateurs as $u): ?>
             <tr>
                 <td><?= admin_e($u['prenom'] . ' ' . $u['nom']) ?></td>
                 <td><?= admin_e($u['email']) ?></td>
-                <td><?= (int) $u['nb_evenements'] ?></td>
+                <td class="nombre"><?= (int) $u['nb_evenements'] ?></td>
                 <td>
-                    <form method="post" action="utilisateurs.php">
+                    <form class="actions" method="post" action="<?= admin_e(url('/administration/utilisateurs')) ?>">
+                        <?= admin_csrf() // Ajouté : protège le formulaire ?>
                         <input type="hidden" name="id" value="<?= (int) $u['id_utilisateur'] ?>">
                         <select name="role" aria-label="Rôle de <?= admin_e($u['prenom'] . ' ' . $u['nom']) ?>">
                             <?php foreach (ADMIN_ROLES as $r): ?>
-                                <option value="<?= $r ?>" <?= $u['role'] === $r ? 'selected' : '' ?>><?= ucfirst($r) ?></option>
+                                <option value="<?= $r ?>" <?= $u['role'] === $r ? 'selected' : '' ?>><?= $nomsRoles[$r] ?></option>
                             <?php endforeach; ?>
                         </select>
-                        <button type="submit">Changer</button>
+                        <button type="submit" class="bouton bouton--secondaire bouton--petit">Changer</button>
                     </form>
                 </td>
             </tr>
         <?php endforeach; ?>
         </tbody>
     </table>
-</main>
-<?php require __DIR__ . '/pied.php'; ?>
+    <p class="tableau__vide" data-recherche-vide hidden>Personne ne correspond à votre recherche.</p>
+    </div>
+    </section>
+</div>

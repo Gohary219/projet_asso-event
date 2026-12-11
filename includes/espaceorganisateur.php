@@ -1,4 +1,6 @@
 <?php
+// Fonctions de l'espace organisateur (requêtes SQL)
+// Code de David Moupaya, complété par Enayatullah Gohary
 
 function ajouterFlash(string $type, string $message): void
 {
@@ -26,7 +28,10 @@ function consommerFlash(): array
 
 function evenementparid(PDO $pdo, int $id_evenement): array|false
 {
-    $sql = 'SELECT * FROM evenement WHERE id_evenement = :id_evenement';
+    // Ajouté : le nom du lieu
+    $sql = 'SELECT e.*, l.nom_lieu FROM evenement e
+            JOIN lieu l ON l.id_lieu = e.id_lieu
+            WHERE e.id_evenement = :id_evenement';
     $stmt = $pdo->prepare($sql);
     $stmt->execute(['id_evenement' => $id_evenement]);
 
@@ -52,10 +57,13 @@ function listerEvenementsOrganisateur(PDO $pdo, int $id_utilisateur): array
 
 function publierEvenement(PDO $pdo, int $id_evenement): bool
 {
-    $sql = 'UPDATE evenement SET statut = \'publie\' WHERE id_evenement = :id_evenement';
+    // Ajouté : seulement un brouillon à venir (un événement annulé ne revient pas)
+    $sql = 'UPDATE evenement SET statut = \'publie\' WHERE id_evenement = :id_evenement
+            AND statut = \'brouillon\' AND date_debut > NOW()';
     $stmt = $pdo->prepare($sql);
+    $stmt->execute(['id_evenement' => $id_evenement]);
 
-    return $stmt->execute(['id_evenement' => $id_evenement]);
+    return $stmt->rowCount() > 0; // Corrigé : vrai seulement si l'événement a été publié
 }
 
 function annulerEvenementEtInscriptions(PDO $pdo, int $id_evenement): bool
@@ -209,4 +217,53 @@ function listerInscritsEvenement(PDO $pdo, int $id_evenement): array
     $stmt->execute(['id_evenement' => $id_evenement]);
 
     return $stmt->fetchAll();
+}
+
+// ----- Ajouté par Enayatullah -----
+
+// Vérifie que la modification respecte les inscriptions déjà faites
+function verifierInscriptions(PDO $pdo, int $id_evenement, array $valeurs, DateTime $dtDebut): array
+{
+    $erreurs = [];
+
+    // Règle RG28 : jamais moins de places que de personnes confirmées
+    $stmt = $pdo->prepare("SELECT COUNT(*) FROM s_inscrire WHERE id_evenement = ? AND statut_inscription = 'confirmee'");
+    $stmt->execute([$id_evenement]);
+    $nbConfirmes = (int) $stmt->fetchColumn();
+    if ((int) $valeurs['nb_places'] < $nbConfirmes) {
+        $erreurs[] = "Il y a déjà $nbConfirmes inscrits confirmés : gardez au moins $nbConfirmes places.";
+    }
+
+    // Règle RG32 : pas de mineur inscrit à un événement réservé aux majeurs
+    if ($valeurs['reserve_majeurs']) {
+        $stmt = $pdo->prepare("SELECT COUNT(*) FROM s_inscrire s
+            JOIN utilisateur u ON u.id_utilisateur = s.id_utilisateur
+            WHERE s.id_evenement = ? AND s.statut_inscription <> 'annulee'
+              AND TIMESTAMPDIFF(YEAR, u.date_naissance, ?) < 18");
+        $stmt->execute([$id_evenement, $dtDebut->format('Y-m-d H:i:s')]);
+        if ((int) $stmt->fetchColumn() > 0) {
+            $erreurs[] = 'Des mineurs sont déjà inscrits : impossible de réserver aux majeurs.';
+        }
+    }
+
+    return $erreurs;
+}
+
+// S'il y a plus de places qu'avant, les premiers en attente sont confirmés
+function placerListeAttente(PDO $pdo, int $id_evenement): void
+{
+    $stmt = $pdo->prepare("SELECT nb_places FROM evenement WHERE id_evenement = ?");
+    $stmt->execute([$id_evenement]);
+    $nbPlaces = (int) $stmt->fetchColumn();
+
+    $stmt = $pdo->prepare("SELECT COUNT(*) FROM s_inscrire WHERE id_evenement = ? AND statut_inscription = 'confirmee'");
+    $stmt->execute([$id_evenement]);
+    $placesLibres = $nbPlaces - (int) $stmt->fetchColumn();
+
+    if ($placesLibres > 0) {
+        $stmt = $pdo->prepare("UPDATE s_inscrire SET statut_inscription = 'confirmee'
+            WHERE id_evenement = ? AND statut_inscription = 'liste_attente'
+            ORDER BY date_inscription ASC, id_utilisateur ASC LIMIT $placesLibres");
+        $stmt->execute([$id_evenement]);
+    }
 }

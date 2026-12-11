@@ -1,80 +1,48 @@
 <?php
-if(session_status() !== PHP_SESSION_ACTIVE ) {
-session_start()
- ;}
-
-require_once __DIR__ . '/includes/config.php';
-require_once __DIR__ . '/includes/espaceorganisateur.php'; 
-$utilisateur = $_SESSION['utilisateur'] ?? null;
-if (!$utilisateur || ($utilisateur['role'] ?? '') !== 'organisateur') {
-    http_response_code(403);
-    echo '<h1>403 - Accès interdit</h1>';
-    exit;}
-$organisateur_id = (int) $utilisateur['id'];
-$id_evenement = filter_input(INPUT_GET,'id',FILTER_VALIDATE_INT) ?: 0;
-if($id_evenement <= 0){
-    http_response_code(404);
-    echo  '<h1>404 - évènement introuvable</h1>';
-    exit;
-}
-$evenement = evenementparid($pdo,$id_evenement);
-if(!$evenement){
-    http_response_code(404);
-    echo '<h1>404 - évènement introuvable</h1>';
-    exit; 
-    }
-if((int)$evenement['organisateur_id'] !== $organisateur_id){
-     http_response_code(403);
-    echo '<h1>403 - l\'évenment appartient a un autre organisateur</h1>'; 
-    exit;
-}?>
-<?php $flashes = consommerFlash(); ?>
-<?php if (!empty($flashes)): ?>
-    <div class="messages-flash">
-        <?php foreach ($flashes as $flash): ?>
-            <p class="flash-<?= htmlspecialchars($flash['type'], ENT_QUOTES, 'UTF-8') ?>">
-                <?= htmlspecialchars($flash['message'], ENT_QUOTES, 'UTF-8') ?>
-            </p>
-        <?php endforeach; ?>
-    </div>
-<?php endif; ?>
-<?php
+// Page « Modifier un événement »
+// Code de David Moupaya, complété par Enayatullah Gohary
+// Réservé à l'organisateur et à l'administrateur (règle RG18)
+// Corrigé : le contrôle d'accès était écrit 2 fois, il n'y est plus qu'une fois
 if (session_status() !== PHP_SESSION_ACTIVE) {
     session_start();
 }
 
-require_once __DIR__ . '/config.php';
+require_once __DIR__ . '/bdd.php'; // Ajouté : la connexion $pdo
 require_once __DIR__ . '/espaceorganisateur.php';
 
 $utilisateur = $_SESSION['utilisateur'] ?? null;
 
-if (!$utilisateur || ($utilisateur['role'] ?? '') !== 'organisateur') {
+// Ajouté : l'administrateur
+if (!$utilisateur || !in_array($utilisateur['role'] ?? '', ['organisateur', 'admin'], true)) {
     http_response_code(403);
     echo '<h1>403 - Accès interdit</h1>';
     exit;
 }
 
 $organisateur_id = (int) ($utilisateur['id_utilisateur'] ?? $utilisateur['id'] ?? 0);
-$id_evenement = filter_input(INPUT_GET, 'id', FILTER_VALIDATE_INT) ?: 0;
+$id_evenement = filter_var($_GET['id'] ?? 0, FILTER_VALIDATE_INT) ?: 0; // Corrigé : lit l'adresse /evenement/5
 
 if ($id_evenement <= 0) {
-    http_response_code(404);
-    echo '<h1>404 - Événement introuvable</h1>';
-    exit;
+    $this->introuvable('Événement introuvable.'); // Complété : page 404 du site
 }
 
 $evenement = evenementparid($pdo, $id_evenement);
 
 if (!$evenement) {
-    http_response_code(404);
-    echo '<h1>404 - Événement introuvable</h1>';
-    exit;
+    $this->introuvable('Événement introuvable.'); // Complété : page 404 du site
 }
 
 if ((int) $evenement['id_utilisateur'] !== $organisateur_id) {
-    http_response_code(403);
-    echo '<h1>403 - Accès interdit</h1>';
-    exit;
+    // Complété : message et retour à la liste
+    ajouterFlash('error', 'Cet événement appartient à un autre organisateur.');
+    $this->rediriger('/mes-evenements');
+}
+
+// Ajouté : un événement passé ou annulé ne se modifie plus
+$estPasse = strtotime($evenement['date_debut']) <= time();
+if ($evenement['statut'] === 'annule' || ($evenement['statut'] === 'publie' && $estPasse)) {
+    ajouterFlash('error', 'Cet événement est passé ou annulé : il ne peut plus être modifié.');
+    $this->rediriger('/mes-evenements');
 }
 
 $lieux = listerLieux($pdo);
@@ -124,6 +92,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $erreurs[] = 'Les dates de début et de fin sont invalides.';
     } elseif ($dtFin <= $dtDebut) {
         $erreurs[] = 'La date de fin doit être strictement supérieure à la date de début.';
+    } elseif ($dtDebut <= new DateTime()) { // Ajouté : pas d'événement dans le passé
+        $erreurs[] = 'La date de début doit être dans le futur.';
     }
 
     if (!is_numeric($valeurs['prix']) || (float) $valeurs['prix'] < 0 || (float) $valeurs['prix'] > 9999.99) {
@@ -134,16 +104,32 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $erreurs[] = 'Le nombre de places doit être au moins égal à 1.';
     }
 
-    if ($valeurs['id_lieu'] <= 0) {
+    $capacites = array_column($lieux, 'capacite', 'id_lieu'); // Ajouté : la capacité de chaque lieu
+    if (!isset($capacites[$valeurs['id_lieu']])) { // Complété : le lieu doit exister
         $erreurs[] = 'Veuillez sélectionner un lieu valide.';
+    // Ajouté : règle RG21, pas plus de places que la capacité du lieu
+    } elseif ((int) $valeurs['nb_places'] > $capacites[$valeurs['id_lieu']]) {
+        $erreurs[] = 'Ce lieu accueille ' . $capacites[$valeurs['id_lieu']] . ' personnes maximum.';
     }
 
     if ($valeurs['id_categorie'] <= 0) {
         $erreurs[] = 'Veuillez sélectionner une catégorie valide.';
     }
 
+    // Ajouté : refuse un formulaire envoyé par un autre site (CSRF)
+    if (!$this->csrfValide()) {
+        $erreurs[] = 'Votre session a expiré. Merci de renvoyer le formulaire.';
+    }
+
     if (empty($erreurs)) {
         try {
+            // Ajouté : transaction (tout est enregistré, ou rien)
+            $pdo->beginTransaction();
+            $pdo->prepare('SELECT id_evenement FROM evenement WHERE id_evenement = ? FOR UPDATE')->execute([$id_evenement]);
+            // Ajouté : règles RG28 et RG32, on respecte les inscriptions déjà faites
+            $erreurs = verifierInscriptions($pdo, $id_evenement, $valeurs, $dtDebut);
+
+            if (empty($erreurs)) {
             modifierEvenement($pdo, $id_evenement, [
                 'titre' => $valeurs['titre'],
                 'description' => $valeurs['description'],
@@ -156,88 +142,101 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 'id_categorie' => $valeurs['id_categorie'],
             ]);
 
+            // Ajouté : s'il y a plus de places, les premiers en attente sont confirmés
+            placerListeAttente($pdo, $id_evenement);
+            $pdo->commit();
+
             ajouterFlash('success', 'L\'événement a été mis à jour.');
-            header('Location: mes-evenements.php');
+            header('Location: ' . url('/mes-evenements')); // Corrigé : adresse du site
             exit;
+            }
+            $pdo->rollBack();
         } catch (PDOException $e) {
+            if ($pdo->inTransaction()) { $pdo->rollBack(); }
             $erreurs[] = 'Erreur lors de la mise à jour (vérifiez le lieu et la catégorie sélectionnés).';
         }
     }
 }
 ?>
-<!DOCTYPE html>
-<html lang="fr">
-<head>
-    <meta charset="UTF-8">
-    <title>Modifier un événement - Asso'Event</title>
-</head>
-<body>
-    <h1>Modifier l'événement</h1>
-    <p><a href="mes-evenements.php">Retour à mes événements</a></p>
+<?php // Ajouté : le design du site (classes CSS), et e() qui protège les textes affichés ?>
+<section class="conteneur page-entete">
+    <a class="retour retour--sombre" href="<?= e(url('/mes-evenements')) ?>"><?= icone('fleche-gauche') ?> Retour à mes événements</a>
+    <p class="surtitre">Espace organisateur</p>
+    <h1 class="titre-page">Modifier l'événement</h1>
+</section>
 
+<div class="conteneur">
+    <form class="formulaire formulaire--large" method="post" action="<?= e(url('/evenement/' . (int) $id_evenement . '/modifier')) ?>">
     <?php if (!empty($erreurs)): ?>
-        <div class="erreurs">
+        <div class="alerte alerte--erreur" role="alert">
+            <?= icone('alerte') ?>
             <ul>
                 <?php foreach ($erreurs as $erreur): ?>
-                    <li><?= $erreur ?></li>
+                    <li><?= e($erreur) ?></li>
                 <?php endforeach; ?>
             </ul>
         </div>
     <?php endif; ?>
 
-    <form method="post" action="modifier-evenement.php?id=<?= (int) $id_evenement ?>">
-        <div>
-            <label for="titre">Titre :</label>
-            <input type="text" id="titre" name="titre" maxlength="150" required value="<?= $valeurs['titre'] ?>">
+        <input type="hidden" name="csrf" value="<?= e(App\Core\Csrf::jeton()) ?>">
+        <div class="champ champ--fixe">
+            <input class="champ__saisie" type="text" id="titre" name="titre" maxlength="150" required value="<?= e($valeurs['titre']) ?>">
+            <label class="champ__label" for="titre">Titre</label>
         </div>
 
-        <div>
-            <label for="description">Description :</label>
-            <textarea id="description" name="description" rows="4" required><?= $valeurs['description'] ?></textarea>
+        <div class="champ champ--fixe">
+            <textarea class="champ__saisie champ__saisie--texte" id="description" name="description" rows="4" required><?= e($valeurs['description']) ?></textarea>
+            <label class="champ__label" for="description">Description</label>
         </div>
 
-        <div>
-            <label for="date_debut">Date et heure de début :</label>
-            <input type="datetime-local" id="date_debut" name="date_debut" required value="<?= $valeurs['date_debut'] ?>">
+        <div class="champs-duo">
+        <div class="champ champ--fixe">
+            <input class="champ__saisie" type="datetime-local" id="date_debut" name="date_debut" required value="<?= e($valeurs['date_debut']) ?>">
+            <label class="champ__label" for="date_debut">Date et heure de début</label>
         </div>
 
-        <div>
-            <label for="date_fin">Date et heure de fin :</label>
-            <input type="datetime-local" id="date_fin" name="date_fin" required value="<?= $valeurs['date_fin'] ?>">
+        <div class="champ champ--fixe">
+            <input class="champ__saisie" type="datetime-local" id="date_fin" name="date_fin" required value="<?= e($valeurs['date_fin']) ?>">
+            <label class="champ__label" for="date_fin">Date et heure de fin</label>
+        </div>
         </div>
 
-        <div>
-            <label for="prix">Prix (€) :</label>
-            <input type="number" id="prix" name="prix" step="0.01" min="0" max="9999.99" required value="<?= $valeurs['prix'] ?>">
+        <div class="champs-duo">
+        <div class="champ champ--fixe">
+            <input class="champ__saisie" type="number" id="prix" name="prix" step="0.01" min="0" max="9999.99" required value="<?= e($valeurs['prix']) ?>">
+            <label class="champ__label" for="prix">Prix (€)</label>
         </div>
 
-        <div>
-            <label for="nb_places">Nombre de places :</label>
-            <input type="number" id="nb_places" name="nb_places" min="1" required value="<?= $valeurs['nb_places'] ?>">
+        <div class="champ champ--fixe">
+            <input class="champ__saisie" type="number" id="nb_places" name="nb_places" min="1" required value="<?= e($valeurs['nb_places']) ?>">
+            <label class="champ__label" for="nb_places">Nombre de places</label>
+        </div>
         </div>
 
-        <div>
-            <label for="id_lieu">Lieu :</label>
-            <select id="id_lieu" name="id_lieu" required>
+        <div class="champs-duo">
+        <div class="champ champ--fixe">
+            <select class="champ__saisie" id="id_lieu" name="id_lieu" required>
                 <option value="">-- Choisir un lieu --</option>
                 <?php foreach ($lieux as $lieu): ?>
                     <option value="<?= (int) $lieu['id_lieu'] ?>" <?= $valeurs['id_lieu'] === (int) $lieu['id_lieu'] ? 'selected' : '' ?>>
-                        <?= $lieu['nom_lieu'] ?> (<?= $lieu['ville'] ?> - cap. <?= (int) $lieu['capacite'] ?>)
+                        <?= e($lieu['nom_lieu']) ?> (<?= e($lieu['ville']) ?> - cap. <?= (int) $lieu['capacite'] ?>)
                     </option>
                 <?php endforeach; ?>
             </select>
+            <label class="champ__label" for="id_lieu">Lieu</label>
         </div>
 
-        <div>
-            <label for="id_categorie">Catégorie :</label>
-            <select id="id_categorie" name="id_categorie" required>
+        <div class="champ champ--fixe">
+            <select class="champ__saisie" id="id_categorie" name="id_categorie" required>
                 <option value="">-- Choisir une catégorie --</option>
                 <?php foreach ($categories as $categorie): ?>
                     <option value="<?= (int) $categorie['id_categorie'] ?>" <?= $valeurs['id_categorie'] === (int) $categorie['id_categorie'] ? 'selected' : '' ?>>
-                        <?= $categorie['nom_categorie'] ?>
+                        <?= e($categorie['nom_categorie']) ?>
                     </option>
                 <?php endforeach; ?>
             </select>
+            <label class="champ__label" for="id_categorie">Catégorie</label>
+        </div>
         </div>
 
         <div>
@@ -247,7 +246,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             </label>
         </div>
 
-        <button type="submit">Enregistrer les modifications</button>
+        <button type="submit" class="bouton bouton--principal bouton--large">Enregistrer les modifications</button>
     </form>
-</body>
-</html>
+</div>

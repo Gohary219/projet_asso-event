@@ -1,116 +1,118 @@
-<?php 
-if(session_status() !== PHP_SESSION_ACTIVE ) {
-session_start()
- ;}
-
-require_once __DIR__ . '/includes/config.php';
-require_once __DIR__ . '/includes/espaceorganisateur.php';
-$utilisateur = $_SESSION['utilisateur'] ?? null;
-if (!$utilisateur || ($utilisateur['role'] ?? '') !== 'organisateur') {
-    http_response_code(403);
-    echo '<h1>403 - Accès interdit</h1>';
-    exit;}
-$organisateur_id = (int) $utilisateur['id'];
-$id_evenement = filter_input(INPUT_GET,'id',FILTER_VALIDATE_INT) ?: 0;
-if($id_evenement <= 0){
-    http_response_code(404);
-    echo  '<h1>404 - évènement introuvable</h1>';
-    exit;
-}
-$evenement = evenementparid($pdo,$id_evenement);
-if(!$evenement){
-    http_response_code(404);
-    echo '<h1>404 - évènement introuvable</h1>';
-    exit; 
-    }
-if((int)$evenement['organisateur_id'] !== $organisateur_id){
-     http_response_code(403);
-    echo '<h1>403 - l\'évenment appartient a un autre organisateur</h1>'; 
-    exit;
-}?>
-<?php $flashes = consommerFlash(); ?>
-<?php if (!empty($flashes)): ?>
-    <div class="messages-flash">
-        <?php foreach ($flashes as $flash): ?>
-            <p class="flash-<?= htmlspecialchars($flash['type'], ENT_QUOTES, 'UTF-8') ?>">
-                <?= htmlspecialchars($flash['message'], ENT_QUOTES, 'UTF-8') ?>
-            </p>
-        <?php endforeach; ?>
-    </div>
-<?php endif; ?>
 <?php
+// Page « Liste des inscrits »
+// Code de David Moupaya, complété par Enayatullah Gohary
+// Réservé à l'organisateur et à l'administrateur (règle RG18)
+// Corrigé : le contrôle d'accès était écrit 2 fois, il n'y est plus qu'une fois
 if (session_status() !== PHP_SESSION_ACTIVE) {
     session_start();
 }
 
-require_once __DIR__ . '/config.php';
+require_once __DIR__ . '/bdd.php'; // Ajouté : la connexion $pdo
 require_once __DIR__ . '/espaceorganisateur.php';
 
 $utilisateur = $_SESSION['utilisateur'] ?? null;
 
-if (!$utilisateur || ($utilisateur['role'] ?? '') !== 'organisateur') {
+// Ajouté : l'administrateur
+if (!$utilisateur || !in_array($utilisateur['role'] ?? '', ['organisateur', 'admin'], true)) {
     http_response_code(403);
     echo '<h1>403 - Accès interdit</h1>';
     exit;
 }
 
 $organisateur_id = (int) ($utilisateur['id_utilisateur'] ?? $utilisateur['id'] ?? 0);
-$id_evenement = filter_input(INPUT_GET, 'id', FILTER_VALIDATE_INT) ?: 0;
+$id_evenement = filter_var($_GET['id'] ?? 0, FILTER_VALIDATE_INT) ?: 0; // Corrigé : lit l'adresse /evenement/5
 
 if ($id_evenement <= 0) {
-    http_response_code(404);
-    echo '<h1>404 - Événement introuvable</h1>';
-    exit;
+    $this->introuvable('Événement introuvable.'); // Complété : page 404 du site
 }
 
 $evenement = evenementparid($pdo, $id_evenement);
 
 if (!$evenement) {
-    http_response_code(404);
-    echo '<h1>404 - Événement introuvable</h1>';
-    exit;
+    $this->introuvable('Événement introuvable.'); // Complété : page 404 du site
 }
 
 if ((int) $evenement['id_utilisateur'] !== $organisateur_id) {
-    http_response_code(403);
-    echo '<h1>403 - Accès interdit</h1>';
-    exit;
+    // Complété : message et retour à la liste
+    ajouterFlash('error', 'Cet événement appartient à un autre organisateur.');
+    $this->rediriger('/mes-evenements');
 }
 
 $inscrits = listerInscritsEvenement($pdo, $id_evenement);
 $flashes = consommerFlash();
 ?>
-<!DOCTYPE html>
-<html lang="fr">
-<head>
-    <meta charset="UTF-8">
-    <title>Liste des inscrits - Asso'Event</title>
-</head>
-<body>
-    <h1>Inscrits : <?= $evenement['titre'] ?? '' ?></h1>
-    <p><a href="mes-evenements.php">Retour à mes événements</a></p>
+<?php
+// Ajouté : combien de personnes par statut, et la première en attente
+$compteurs = array_count_values(array_column($inscrits, 'statut_inscription'));
+$nbConfirmes = $compteurs['confirmee'] ?? 0;
+$attente = array_filter($inscrits, fn($i) => $i['statut_inscription'] === 'liste_attente');
+$premier = reset($attente);
+?>
+<?php // Ajouté : le design du site (classes CSS), et e() qui protège les textes affichés ?>
+<section class="conteneur page-entete">
+    <a class="retour retour--sombre" href="<?= e(url('/mes-evenements')) ?>"><?= icone('fleche-gauche') ?> Retour à mes événements</a>
+    <p class="surtitre" data-reveal>Inscrits</p>
+    <h1 class="titre-page" data-titre-anime><?= e($evenement['titre'] ?? '') ?></h1>
+    <p class="intro" data-reveal>
+        Début : <?= e(format_date_courte($evenement['date_debut'])) ?> —
+        Fin : <?= e(format_date_courte($evenement['date_fin'])) ?> —
+        Lieu : <?= e($evenement['nom_lieu']) ?> —
+        Statut : <?= e($evenement['statut'] ?? '') ?>
+    </p>
+</section>
 
+<div class="conteneur">
+
+    <?php // Complété : les messages s'affichent dans les notifications du site ?>
     <?php if (!empty($flashes)): ?>
-        <div class="messages-flash">
             <?php foreach ($flashes as $flash): ?>
-                <p class="flash-<?= $flash['type'] ?>">
-                    <?= $flash['message'] ?>
-                </p>
+                    <?php App\Core\Session::flash($flash['type'] === 'success' ? 'succes' : 'erreur', $flash['message']); ?>
             <?php endforeach; ?>
-        </div>
     <?php endif; ?>
 
-    <p>
-        Début : <?= $evenement['date_debut'] ?? '' ?> —
-        Fin : <?= $evenement['date_fin'] ?? '' ?> —
-        Statut : <?= $evenement['statut'] ?? '' ?> —
-        Places prévues : <?= (int) ($evenement['nb_places'] ?? 0) ?>
-    </p>
+    <?php // Ajouté : les 4 chiffres ?>
+    <div class="tuiles">
+        <?php foreach ([
+            ["Confirmés sur " . (int) ($evenement['nb_places'] ?? 0), $nbConfirmes, "coche"],
+            ["Liste d'attente", count($attente), "sablier"],
+            ["Annulés", $compteurs["annulee"] ?? 0, "croix"],
+            ["Places restantes", max(0, $evenement["nb_places"] - $nbConfirmes), "billet"],
+        ] as $rang => [$nom, $valeur, $dessin]): ?>
+            <div class="tuile" data-reveal style="--delai: <?= $rang ?>">
+                <span class="tuile__icone"><?= icone($dessin) ?></span>
+                <p class="tuile__libelle"><?= e($nom) ?></p>
+                <p class="tuile__valeur" data-compteur="<?= e($valeur) ?>"><?= e($valeur) ?></p>
+            </div>
+        <?php endforeach; ?>
+    </div>
+
+    <?php // Ajouté : la prochaine personne à recevoir une place ?>
+    <?php if ($premier): ?>
+        <section class="vedette" data-reveal>
+            <span class="avatar avatar--grand" aria-hidden="true"><?= e(initiales($premier['prenom'], $premier['nom'])) ?></span>
+            <div>
+                <p class="surtitre">En tête de la liste d'attente</p>
+                <h2 class="vedette__titre"><?= e($premier['prenom'] . ' ' . $premier['nom']) ?></h2>
+                <p>Cette personne aura la prochaine place libre.</p>
+            </div>
+        </section>
+    <?php endif; ?>
 
     <?php if (empty($inscrits)): ?>
-        <p>Aucun inscrit pour cet événement pour le moment.</p>
+        <div class="vide"><h2>Aucun inscrit pour cet événement pour le moment.</h2></div>
     <?php else: ?>
-        <table border="1" cellpadding="6">
+        <section class="panneau" data-reveal>
+        <div class="panneau__entete">
+            <h2 class="panneau__titre">Liste des inscrits <span class="pastille"><?= count($inscrits) ?></span></h2>
+            <?php // Ajouté : la recherche ?>
+            <label class="recherche">
+                <?= icone('recherche') ?>
+                <span class="sr-only">Rechercher un inscrit</span>
+                <input type="search" placeholder="Rechercher un nom, un email…" data-recherche="#table-inscrits">
+            </label>
+        </div>
+        <div class="tableau-conteneur">
+        <table class="tableau" id="table-inscrits">
             <thead>
                 <tr>
                     <th>Nom</th>
@@ -122,16 +124,18 @@ $flashes = consommerFlash();
             </thead>
             <tbody>
                 <?php foreach ($inscrits as $inscrit): ?>
-                    <tr>
-                        <td><?= $inscrit['nom'] ?? '' ?></td>
-                        <td><?= $inscrit['prenom'] ?? '' ?></td>
-                        <td><?= $inscrit['email'] ?? '' ?></td>
-                        <td><?= $inscrit['date_inscription'] ?? '' ?></td>
-                        <td><?= $inscrit['statut_inscription'] ?? '' ?></td>
+                    <tr class="<?= $inscrit['statut_inscription'] === 'annulee' ? 'ligne--annulee' : '' ?>">
+                        <td><?= e($inscrit['nom'] ?? '') ?></td>
+                        <td><?= e($inscrit['prenom'] ?? '') ?></td>
+                        <td><?= e($inscrit['email'] ?? '') ?></td>
+                        <td><?= e(format_date_courte($inscrit['date_inscription'])) ?></td>
+                        <td><span class="badge <?= e(classe_statut($inscrit['statut_inscription'])) ?>"><?= e(libelle_statut($inscrit['statut_inscription'])) ?></span></td>
                     </tr>
                 <?php endforeach; ?>
             </tbody>
         </table>
+        <p class="tableau__vide" data-recherche-vide hidden>Aucun inscrit ne correspond à votre recherche.</p>
+        </div>
+        </section>
     <?php endif; ?>
-</body>
-</html>
+</div>

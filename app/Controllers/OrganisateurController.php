@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Controllers;
 
 use App\Core\Controller;
-use App\Core\Database;
 
 // L'espace organisateur utilise les 5 fichiers de David (dossier includes/)
 final class OrganisateurController extends Controller
@@ -14,17 +13,20 @@ final class OrganisateurController extends Controller
     // exigerRole() refuse tous les autres
     public function mesEvenements(): void
     {
-        $this->page('mesevenement.php', 'Mes événements', $this->exigerRole('organisateur', 'admin'));
+        $this->exigerRole('organisateur', 'admin');
+        $this->page('mesevenement.php', 'Mes événements');
     }
 
     public function creer(): void
     {
-        $this->page('creerunevenement.php', 'Créer un événement', $this->exigerRole('organisateur', 'admin'));
+        $this->exigerRole('organisateur', 'admin');
+        $this->page('creerunevenement.php', 'Créer un événement');
     }
 
     public function modifier(int $id): void
     {
-        $this->page('modifierevenement.php', "Modifier l'événement", $this->exigerRole('organisateur', 'admin'), $id);
+        $this->exigerRole('organisateur', 'admin');
+        $this->page('modifierevenement.php', "Modifier l'événement", $id);
     }
 
     public function inscrits(int $id): void
@@ -33,14 +35,13 @@ final class OrganisateurController extends Controller
 
         // L'admin voit la page de Francia, l'organisateur celle de David
         $fichier = $utilisateur['role'] === 'admin' ? 'inscrits.php' : 'inscription.php';
-        $this->page($fichier, 'Inscrits', $utilisateur, $id);
+        $this->page($fichier, 'Inscrits', $id);
     }
 
     /** Charge un fichier de David, puis l'affiche dans le design du site */
-    private function page(string $fichier, string $titre, array $utilisateur, int $id_evenement = 0): void
+    private function page(string $fichier, string $titre, int $id = 0): void
     {
-        $pdo = Database::connexion();
-        require_once RACINE . '/includes/espaceorganisateur.php';
+        $_GET['id'] = $id; // l'adresse /evenement/5/modifier devient ?id=5, lu par leur code
 
         ob_start();
         require RACINE . '/includes/' . $fichier;
