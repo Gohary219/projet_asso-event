@@ -1,13 +1,6 @@
 <?php
-// Page « Contrôle des mineurs »
+// Vue : contrôle des mineurs
 // Code de Francia Mpemba, complété par Enayatullah Gohary
-require_once __DIR__ . '/admin_garde.php';
-require_once __DIR__ . '/admin_repo.php';
-exiger_admin();
-
-$lignes = admin_controle_mineurs();
-
-$titre = 'Contrôle';
 ?>
 <section class="conteneur page-entete">
     <p class="surtitre" data-reveal>Administration</p>
@@ -16,7 +9,7 @@ $titre = 'Contrôle';
 </section>
 
 <div class="conteneur">
-    <?php admin_afficher_flash(); admin_menu(); ?>
+    <?php admin_menu(); ?>
     <?php if (!$lignes): ?>
         <div class="vide vide--succes" data-reveal>
             <span class="vide__icone"><?= icone('bouclier') ?></span>

@@ -1,20 +1,6 @@
 <?php
-// Page « Inscrits » vue par l'administrateur
+// Vue : liste des inscrits vue par l'administrateur
 // Code de Francia Mpemba, complété par Enayatullah Gohary
-require_once __DIR__ . '/admin_garde.php';
-require_once __DIR__ . '/admin_repo.php';
-exiger_admin();
-
-$id = (int) ($_GET['id'] ?? 0);
-$evenement = admin_evenement_pour_inscrits($id);
-if (!$evenement) {
-    admin_erreur(404);
-}
-$inscrits = admin_inscrits_evenement($id);
-
-$groupes = ['confirmee' => 'Confirmés', 'liste_attente' => 'Liste d\'attente', 'annulee' => 'Annulés'];
-
-$titre = 'Inscrits';
 ?>
 <section class="conteneur page-entete">
     <p class="surtitre">Inscrits</p>
@@ -22,7 +8,7 @@ $titre = 'Inscrits';
 </section>
 
 <div class="conteneur">
-    <?php admin_afficher_flash(); admin_menu(); ?>
+    <?php admin_menu(); ?>
     <p class="intro" style="margin-bottom: 2rem">
         <?= admin_e(admin_date($evenement['date_debut'])) ?> · <?= admin_e($evenement['lieu']) ?>
         · <?= admin_e($evenement['categorie']) ?> · Organisateur : <?= admin_e($evenement['organisateur']) ?>

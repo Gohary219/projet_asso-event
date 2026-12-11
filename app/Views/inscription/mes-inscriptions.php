@@ -1,3 +1,88 @@
 <?php
-// Cette page utilise le fichier d'Ethan, complété avec notre design
-require RACINE . '/inscription-utilisateur.php';
+// Vue : page « Mes inscriptions »
+// Code d'Ethan Rousseau-Filippini, complété par Enayatullah Gohary
+?>
+<section class="conteneur page-entete">
+    <p class="surtitre" data-reveal>Mon espace</p>
+    <h1 class="titre-page" data-titre-anime>Mes <em>billets</em></h1>
+    <p class="intro" data-reveal>Vos prochains événements, puis votre historique.</p>
+</section>
+
+<div class="conteneur">
+<?php if (empty($aVenir)): ?>
+    <div class="vide" data-reveal>
+        <span class="vide__icone"><?= icone('billet') ?></span>
+        <h2>Aucune inscription à venir</h2>
+        <p>Parcourez l'agenda et réservez votre place pour le prochain événement !</p>
+        <a class="bouton bouton--principal" href="<?= e(url('/#agenda')) ?>" data-magnetique>Découvrir l'agenda</a>
+    </div>
+<?php else: ?>
+    <div class="tuiles">
+        <div class="tuile" data-reveal style="--delai: 0">
+            <span class="tuile__icone"><?= icone('calendrier') ?></span>
+            <p class="tuile__libelle">Événements à venir</p>
+            <p class="tuile__valeur" data-compteur="<?= count($aVenir) ?>"><?= count($aVenir) ?></p>
+        </div>
+        <div class="tuile" data-reveal style="--delai: 1">
+            <span class="tuile__icone"><?= icone('coche') ?></span>
+            <p class="tuile__libelle">Confirmées</p>
+            <p class="tuile__valeur" data-compteur="<?= $nbConfirmees ?>"><?= $nbConfirmees ?></p>
+        </div>
+        <div class="tuile" data-reveal style="--delai: 2">
+            <span class="tuile__icone"><?= icone('sablier') ?></span>
+            <p class="tuile__libelle">En liste d'attente</p>
+            <p class="tuile__valeur" data-compteur="<?= $nbAttente ?>"><?= $nbAttente ?></p>
+        </div>
+    </div>
+<?php endif; ?>
+
+<?php foreach (["" => $aVenir, "Historique" => $historique] as $nom => $inscriptions): ?>
+    <?php if (empty($inscriptions)) continue; ?>
+    <?php if ($nom !== ""): ?>
+        <h2 class="titre-section" style="margin: 3rem 0 1.5rem"><?= e($nom) ?></h2>
+    <?php endif; ?>
+
+    <ol class="billets">
+        <?php foreach ($inscriptions as $i): ?>
+            <?php $date = morceaux_date($i["date_debut"]); ?>
+            <li class="ticket" data-reveal>
+                <div class="ticket__date" aria-hidden="true">
+                    <span><?= e(mb_substr($date['jourSemaine'], 0, 3)) ?>.</span>
+                    <strong><?= e($date['jour']) ?></strong>
+                    <span><?= e($date['mois']) ?></span>
+                </div>
+                <div class="ticket__corps">
+                <h3 class="ticket__titre"><a class="ticket__lien" href="<?= e(url("/evenement/" . $i["id_evenement"])) ?>"><?= htmlspecialchars($i["titre"]) ?></a></h3>
+                <p class="ticket__infos">
+                    <span><?= icone('horloge') ?>
+                <?= date("d/m/Y H:i", strtotime($i["date_debut"])) ?>
+                    </span>
+                    <span><?= icone('lieu') ?><?= e($i["nom_lieu"]) ?> (<?= e($i["ville"]) ?>)</span>
+                </p>
+                <p class="ticket__meta">Inscrit(e) le <?= e(format_date_courte($i["date_inscription"])) ?></p>
+                </div>
+                <div class="ticket__talon">
+                    <span class="badge <?= e(classe_statut($i["statut"])) ?>">
+                    <?php if ($i["statut"] === "liste_attente"): ?>
+                        Liste d'attente (position <?= (int) $i["position"] ?>)
+                    <?php elseif ($i["statut"] === "confirmee"): ?>
+                        Confirmée
+                    <?php else: ?>
+                        Annulée
+                    <?php endif; ?>
+                    </span>
+                    <?php // Corrigé : pas de bouton Annuler pour un événement passé ?>
+                    <?php if ($i["statut"] !== "annulee" && strtotime($i["date_debut"]) > time()): ?>
+                        <form method="post" action="<?= e(url("/annuler-inscription")) ?>"
+                              onsubmit="return confirm('Annuler cette inscription ? Vous ne pourrez pas vous réinscrire.')">
+                            <input type="hidden" name="csrf" value="<?= e(App\Core\Csrf::jeton()) ?>">
+                            <input type="hidden" name="id_evenement" value="<?= $i["id_evenement"] ?>">
+                            <button type="submit" class="bouton bouton--secondaire bouton--petit">Annuler</button>
+                        </form>
+                    <?php endif; ?>
+                </div>
+            </li>
+        <?php endforeach; ?>
+    </ol>
+<?php endforeach; ?>
+</div>

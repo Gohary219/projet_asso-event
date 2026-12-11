@@ -1,30 +1,6 @@
 <?php
-// Fonctions de l'espace organisateur (requêtes SQL)
+// Modèle : requêtes SQL de l'espace organisateur
 // Code de David Moupaya, complété par Enayatullah Gohary
-
-function ajouterFlash(string $type, string $message): void
-{
-    if (session_status() !== PHP_SESSION_ACTIVE) {
-        session_start();
-    }
-
-    $_SESSION['_flash'][] = [
-        'type' => $type,
-        'message' => $message,
-    ];
-}
-
-function consommerFlash(): array
-{
-    if (session_status() !== PHP_SESSION_ACTIVE) {
-        session_start();
-    }
-
-    $messages = $_SESSION['_flash'] ?? [];
-    unset($_SESSION['_flash']);
-
-    return $messages;
-}
 
 function evenementparid(PDO $pdo, int $id_evenement): array|false
 {
@@ -99,6 +75,7 @@ function supprimerBrouillon(PDO $pdo, int $id_evenement): bool
 
     return $stmt->rowCount() > 0;
 }
+
 function listerLieux(PDO $pdo): array
 {
     $sql = 'SELECT id_lieu, nom_lieu, adresse, ville, capacite
@@ -193,6 +170,7 @@ function modifierEvenement(PDO $pdo, int $id_evenement, array $donnees): bool
         'id_evenement' => $id_evenement,
     ]);
 }
+
 function listerInscritsEvenement(PDO $pdo, int $id_evenement): array
 {
     $sql = 'SELECT u.id_utilisateur,
@@ -246,6 +224,12 @@ function verifierInscriptions(PDO $pdo, int $id_evenement, array $valeurs, DateT
     }
 
     return $erreurs;
+}
+
+// Bloque l'événement le temps de le modifier (dans une transaction)
+function verrouillerEvenement(PDO $pdo, int $id_evenement): void
+{
+    $pdo->prepare('SELECT id_evenement FROM evenement WHERE id_evenement = ? FOR UPDATE')->execute([$id_evenement]);
 }
 
 // S'il y a plus de places qu'avant, les premiers en attente sont confirmés

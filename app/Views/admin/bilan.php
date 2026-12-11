@@ -1,19 +1,6 @@
 <?php
-// Page « Bilan »
+// Vue : le bilan
 // Code de Francia Mpemba, complété par Enayatullah Gohary
-require_once __DIR__ . '/admin_garde.php';
-require_once __DIR__ . '/admin_repo.php';
-exiger_admin();
-
-$recettes = admin_recettes_evenements_passes();
-$taux = admin_taux_remplissage_categories();
-
-// Ajouté : les totaux, et on cache les catégories sans événement publié
-$totalRecette = array_sum(array_column($recettes, 'recette'));
-$totalInscrits = array_sum(array_column($recettes, 'nb_confirmes'));
-$taux = array_filter($taux, fn($t) => $t['places'] > 0);
-
-$titre = 'Bilan';
 ?>
 <section class="conteneur page-entete">
     <p class="surtitre" data-reveal>Administration</p>
@@ -22,7 +9,7 @@ $titre = 'Bilan';
 </section>
 
 <div class="conteneur">
-    <?php admin_afficher_flash(); admin_menu(); ?>
+    <?php admin_menu(); ?>
 
     <div class="tuiles">
         <div class="tuile tuile--accent" data-reveal style="--delai: 0">

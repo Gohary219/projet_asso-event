@@ -68,7 +68,7 @@ Le code est séparé en trois rôles, chacun dans son dossier :
 
 | Rôle | Dossier | Contient | Ne contient jamais |
 |---|---|---|---|
-| **Modèle** | `app/Models/` | les requêtes SQL (R1 à R10) | de HTML, de redirection |
+| **Modèle** | `app/Models/` | les requêtes SQL (R1 à R11) | de HTML, de redirection |
 | **Vue** | `app/Views/` | le HTML et l'affichage des variables | de SQL, de décision |
 | **Contrôleur** | `app/Controllers/` | la logique : droits, vérifications, choix de la vue | de SQL, de HTML |
 
@@ -86,10 +86,10 @@ Navigateur
                      Router  (app/Core/Router.php)
                           │  lit config/routes.php : « GET /evenement/{id} → EvenementController::afficher »
                           ▼
-                     EvenementController->afficher(5)
+                     EvenementController->afficher(5)   (code : app/Controllers/actions/evenement.php)
                           │  1. demande les données au modèle
                           ▼
-                     Evenement->trouver(5)  ──► requête 2 (SQL) ──► MySQL
+                     evenement_details($pdo, 5)   (app/Models/agenda.php) ──► requête 2 (SQL) ──► MySQL
                           │  2. reçoit la ligne de l'événement
                           ▼
                      $this->render('evenement/afficher', [...])
@@ -119,6 +119,18 @@ Navigateur
 | `ClaudeClient.php` | appel de l'API Claude pour l'assistant |
 | `Mailer.php` | envoi des emails en SMTP, sans bibliothèque (voir « Emails et assistant ») |
 
+### Où est le code de chacun ?
+
+| Partie | Modèle (`app/Models/`) | Contrôleur (`app/Controllers/actions/`) | Vue (`app/Views/`) |
+|---|---|---|---|
+| Agenda et fiche – **Matthias** | `agenda.php` | `agenda.php`, `evenement.php` | `agenda/index.php`, `evenement/afficher.php` |
+| Inscriptions – **Ethan** | `inscriptions.php` | `inscrire.php`, `annuler.php`, `mes-inscriptions.php` | `inscription/mes-inscriptions.php` |
+| Espace organisateur – **David** | `organisateur.php` | `mes-evenements.php`, `creer-evenement.php`, `modifier-evenement.php`, `inscrits.php` | `organisateur/` (4 pages) |
+| Administration – **Francia** | `administration.php` | `admin/` (6 pages) | `admin/` (6 pages), `partials/entet.php`, `partials/pied.php` |
+| Comptes, assistant, moteur MVC – **Enayatullah** | `Utilisateur.php`, `Assistant.php`… | `CompteController.php`, `AssistantController.php` | `compte/`, `emails/` |
+
+Les classes `…Controller.php` vérifient les droits, puis lancent le fichier du dossier `actions/`.
+
 ## Pages du site
 
 | Page | URL | Contrôleur → vue | Accès | Requêtes |
@@ -127,9 +139,14 @@ Navigateur
 | Fiche d'un événement | `/evenement/{id}` | `EvenementController::afficher` → `evenement/afficher` | Tout le monde (brouillons invisibles) | R2 |
 | Inscription | `/evenement/{id}/inscription` (POST) | `InscriptionController::inscrire` | Utilisateur connecté | R10 (transaction, `SELECT … FOR UPDATE`) |
 | Mes inscriptions | `/mes-inscriptions` | `InscriptionController::mesInscriptions` → `inscription/mes-inscriptions` | Utilisateur connecté | R4 |
-| Espace organisateur | `/evenement/{id}/inscrits` | `EvenementController::inscrits` → `evenement/inscrits` | Organisateur de l'événement, ou admin | R2, R5, R6 |
+| Espace organisateur | `/evenement/{id}/inscrits` | `OrganisateurController::inscrits` → `organisateur/inscrits` ou `admin/inscrits` | Organisateur de l'événement, ou admin | R2, R5, R6 |
+| Annuler une inscription | `/annuler-inscription` (POST) | `InscriptionController::annuler` | Utilisateur connecté | R11 |
+| Mes événements | `/mes-evenements` | `OrganisateurController::mesEvenements` → `organisateur/mes-evenements` | Organisateur, admin | – |
+| Créer un événement | `/evenement/creer` | `OrganisateurController::creer` → `organisateur/creer` | Organisateur, admin | – |
+| Modifier un événement | `/evenement/{id}/modifier` | `OrganisateurController::modifier` → `organisateur/modifier` | L'organisateur de l'événement | – |
 | Bilan | `/bilan` | `AdminController::bilan` → `admin/bilan` | Admin | R7, R8 |
 | Administration | `/administration` | `AdminController::controle` → `admin/controle` | Admin | R9 |
+| Lieux, catégories, utilisateurs | `/administration/lieux`, `/categories`, `/utilisateurs` | `AdminController` → `admin/` | Admin | – |
 | Créer un compte | `/creer-compte` | `CompteController::formulaireCreation` / `creer` → `compte/creer` | Visiteur | `INSERT INTO utilisateur` (mot de passe haché avec `password_hash()`) |
 | Connexion | `/connexion` | `CompteController::formulaireConnexion` / `connecter` → `compte/connexion` | Visiteur | recherche par email, puis `password_verify()` |
 | Déconnexion | `/deconnexion` (POST) | `CompteController::deconnecter` | Utilisateur connecté | – |
@@ -147,17 +164,19 @@ projet_php/
 ├── config/
 │   ├── config.php                Paramètres (base, emails, erreurs, fuseau horaire)
 │   ├── prive.exemple.php         Modèle à copier en prive.php (accès Gmail et clé Claude)
+│   ├── bdd.php, groupe.php       Connexion à la base pour le code du groupe
 │   └── routes.php                Table des routes : URL → contrôleur
 ├── app/
 │   ├── helpers.php               Fonctions d'affichage : e(), url(), format_date()…
 │   ├── Core/                     Le moteur MVC (voir ci-dessus)
-│   ├── Models/                   Evenement, Inscription, Utilisateur, Assistant, AssistantIA
-│   ├── Controllers/              Agenda, Evenement, Inscription, Compte, Admin, Assistant, Erreur
+│   ├── Models/                   Les requêtes SQL
+│   ├── Controllers/              Les droits et la logique
+│   │   └── actions/              Le code de chaque page (agenda, inscrire, admin/…)
 │   └── Views/
 │       ├── layout.php            Structure commune de toutes les pages
-│       ├── partials/             Notifications, assistant
+│       ├── partials/             En-tête, pied de page, notifications, assistant
 │       ├── emails/               Modèles des emails envoyés
-│       ├── agenda/  evenement/  inscription/  compte/  admin/  erreurs/
+│       ├── agenda/  evenement/  inscription/  organisateur/  compte/  admin/  erreurs/
 ├── public/                       Seul dossier accessible depuis le navigateur
 │   ├── index.php                 Contrôleur frontal (porte d'entrée unique)
 │   ├── .htaccess                 Envoie toute adresse inconnue vers index.php
@@ -238,11 +257,10 @@ le site (`AssistantController`).
 
 ## Travail du groupe
 
-- **Matthias** : agenda et fiche d'un événement (`index.php`, `evenement.php`).
-- **Ethan** : inscription, annulation et « Mes inscriptions » (`inscription-event.php`,
-  `annuler-inscription.php`, `inscription-utilisateur.php`).
-- **David** : espace organisateur, pour créer, modifier, publier ou annuler un événement
-  (dossier `includes/`). Réservé aux organisateurs et aux admins (RG18).
-- **Francia** : administration (bilan, contrôle, lieux, catégories, utilisateurs), menu et pied de page, dossier `includes/`.
+- **Matthias** : agenda et fiche d'un événement.
+- **Ethan** : inscription, annulation et « Mes inscriptions ».
+- **David** : espace organisateur, pour créer, modifier, publier ou annuler un événement.
+  Réservé aux organisateurs et aux admins (RG18).
+- **Francia** : administration (bilan, contrôle, lieux, catégories, utilisateurs), menu et pied de page.
 
 Le site utilise directement leur code. Ce qui a été ajouté ou corrigé est indiqué en commentaire.
